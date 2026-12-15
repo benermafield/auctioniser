@@ -137,7 +137,11 @@ local function readHistories(listings)
       listings.items[itemKey].history = ns.Auctionator.History((info and info.link) or ns.ItemIDFromKey(itemKey))
     end
     i = last + 1
-    if i <= #keys then ns.After(0, step) end
+    if i <= #keys then
+      ns.After(0, step)
+    elseif ns.Panel then
+      ns.Panel.OnScanRecorded()
+    end
   end
   if #keys > 0 then step() end
 end
@@ -158,7 +162,7 @@ function Scan.OnFullScan(rawScan)
   readHistories(market.listings)
   local n = 0
   for _ in pairs(items) do n = n + 1 end
-  ns.Print(string.format("recorded a full scan: %d auctions of %d items. /reload, then upload, for flipping ideas.", total, n))
+  ns.Print(string.format("recorded a full scan: %d auctions of %d items. Type /aucz for recommendations.", total, n))
 end
 
 -- Listen to Auctionator's EventBus once everything has loaded.

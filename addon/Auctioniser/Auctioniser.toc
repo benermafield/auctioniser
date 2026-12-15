@@ -1,8 +1,8 @@
 ## Interface: 16001
 ## Title: Auctioniser
-## Notes: Records your items and Auctionator prices for the Auctioniser website. Type /aucz for help.
+## Notes: Flipping and selling recommendations from your Auctionator scans, plus an export for the Auctioniser website. Type /aucz.
 ## Author: Auctioniser
-## Version: 0.3.0
+## Version: 0.4.0
 ## SavedVariables: AuctioniserDB
 ## OptionalDeps: Auctionator
 ## X-Website: https://benermafield.github.io/auctioniser/
@@ -17,4 +17,11 @@ Collectors/Mail.lua
 Collectors/Auctions.lua
 Sources/Auctionator.lua
 Sources/AuctionatorScan.lua
+Recommend/Engine.lua
+Recommend/Stats.lua
+Recommend/Input.lua
+Recommend/Strategies/Flipping.lua
+Recommend/Strategies/VendorFlip.lua
+UI/Buyer.lua
+UI/Panel.lua
 Export.lua

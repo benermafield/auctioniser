@@ -22,3 +22,7 @@ For each scanned item with a vendor price: buy every price level at least _minim
 ## Known weaknesses
 
 - Such listings are rare and short-lived. By the time the file is uploaded they've often gone. In-game tools (e.g. a sniper addon) are better at this; this strategy is mostly a second example of a pluggable strategy.
+
+## In game
+
+Ported to Lua in `addon/Auctioniser/Recommend/Strategies/` and kept in step by the parity tests ([recommendation-engine.md](../../../../../../docs/recommendation-engine.md#in-game-port-and-parity)). Change both together.

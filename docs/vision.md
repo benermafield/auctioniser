@@ -14,9 +14,9 @@ Playing the Auction House well in *World of Warcraft: Forever* takes a lot of wo
 
 ## Non-goals (for now)
 
-- **Automating actions in game.** Blizzard's rules and the addon API limit automation. The site advises; the player acts. (A later addon feature *could* help the player post the recommended auctions, within the rules. Not in scope yet.)
+- **Automating actions in game.** Blizzard's rules and the addon API limit automation, and we wouldn't want it anyway: the player acts. Since [ADR-0010](decisions/0010-in-game-recommendations.md) the addon *helps*: it shows recommendations at the Auction House and can buy one when the player clicks (each purchase is a click, with the price re-checked first). Nothing happens without a click.
 - **Running our own price database or scraping.** Market data comes from the player's own Auctionator scans.
-- **Live sync with the game.** It's a snapshot: export, upload, act.
+- **Live sync with the game.** The site works on a snapshot: export, upload, act. For advice on fresh scans there's the addon's in-game panel, which runs the same strategies; the site's settings are copied to it by hand.
 - **Accounts, cloud storage, sharing between users.**
 - **Mobile.** Desktop only.
 - **Visual polish.** Function over form: plain, clear, practical UI.
@@ -42,6 +42,8 @@ Playing the Auction House well in *World of Warcraft: Forever* takes a lot of wo
                                                                            ↓
                                               6. Go back in game and post the auctions
 ```
+
+**In game (addon 0.4.0+).** After an Auctionator Full Scan, `/aucz` (or the Auctioniser button on the Auction House) shows the same strategies' recommendations for the current character and auction house. The player clicks a row, then the Buy button to buy it. Settings tuned on the site are copied over with **Copy to addon** and pasted into the panel.
 
 Details for each step are in [addon.md](addon.md) (steps 1–3) and [web-app.md](web-app.md) (steps 4–5).
 

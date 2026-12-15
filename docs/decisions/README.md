@@ -17,3 +17,4 @@ Short records of significant decisions: what was decided, why, and what follows 
 | [0007](0007-auctionator-price-source.md) | Auctionator is the price source (replacing Auctioneer) | Accepted |
 | [0008](0008-mantine-ui-library.md) | Mantine as the UI component library | Accepted |
 | [0009](0009-auctionator-scan-and-history.md) | Read Auctionator's Full Scan and price history (beyond API v1) | Accepted |
+| [0010](0010-in-game-recommendations.md) | In-game recommendations alongside the site | Accepted |

@@ -1,6 +1,6 @@
 -- Auctioniser: namespace, saved data, event dispatch, chat output.
--- The addon only gathers facts into AuctioniserDB (see docs/export-format.md);
--- the website does all the thinking.
+-- Gathers facts into AuctioniserDB for the website (see docs/export-format.md).
+-- Recommend/ and UI/ add the simple in-game panel (docs/decisions/0010).
 local ADDON_NAME, ns = ...
 
 ns.ADDON_NAME = ADDON_NAME

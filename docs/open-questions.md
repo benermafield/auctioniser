@@ -15,6 +15,8 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | Q4 | H | What are the AH rules in Forever: deposit formula, AH cut %, durations, faction vs neutral AH? | `core/pricing` assumes: cut 5% (faction) / 15% (neutral); durations 2h / 8h / 24h; deposit 5% / 20% / 60% of the vendor price. From guides and other addons, **not verified**. Flipping profits depend on them. |
 
 | Q15 | M | Does Forever mark random suffixes ("of the Bear") with the classic suffix field (link field 7) or with **bonus IDs**? | One Forever addon (CaerdonWardrobe) says bonus IDs. If so, our itemKey merges all variants of an item: prices and flips for random-suffix gear would be wrong. Check a link in game. |
+| Q19 | H | Does buying work as the addon expects on Forever: `C_AuctionHouse.SendSearchQuery`, commodity search results, `StartCommoditiesPurchase` → `COMMODITY_PRICE_UPDATED` → `ConfirmCommoditiesPurchase`, and `PlaceBid` with `AUCTION_HOUSE_PURCHASE_COMPLETED`? Which goods are commodities? | Copied from another Forever addon that buys (AuctionatorSniperBuyout) and tested in the simulated client only ([ADR-0010](decisions/0010-in-game-recommendations.md)). Random-suffix gear is searched by item ID and matched by link: it may not be found. |
+| Q20 | M | Do the panel's frames look and behave right in the Forever client (templates, slider, multi-line paste box, Escape to close)? | Only basic templates are used, but layout isn't simulated. In-game checklist. |
 | Q16 | L | Neutral AH detection uses English zone names. Which zone names does a non-English client report? | Elsewhere the faction AH is assumed. |
 
 ### Product
@@ -52,4 +54,5 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | R10 | Which price addon? | **Auctionator** (not Auctioneer) | [ADR-0007](decisions/0007-auctionator-price-source.md) |
 | R12 (Q17) | May the addon read Auctionator's internals (Full Scan event, price history)? | Yes: accepted by the owner. Every access is checked, so a change in Auctionator means missing data, not errors | [ADR-0009](decisions/0009-auctionator-scan-and-history.md) |
 | R11 | First real strategy? | **Flipping**: buy below market value, relist; with budget, reserve and headroom. Plus vendor flip | [recommendation-engine.md](recommendation-engine.md#strategies) |
+| R13 | Recommendations in game too? | Yes, hybrid: a simple addon panel with buy buttons; the site stays the place for analysis and settings. Strategies exist in TS and Lua, kept in step by a shared parity fixture | [ADR-0010](decisions/0010-in-game-recommendations.md) |
 | R8 | Store data locally? | Yes: keep every uploaded file, with a Local data page to view, download, export and clear | [ADR-0006](decisions/0006-local-data-library.md) |

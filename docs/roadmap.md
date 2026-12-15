@@ -55,6 +55,17 @@ Goal: a real exported file from the game loads on the site.
 - [ ] Selling strategies for what you hold: `baseline-market-value`, `undercut-lowest`
 - [ ] Demand from consecutive scans (auctions that vanish early probably sold)
 
+## Phase 3b: In-game recommendations ([ADR-0010](decisions/0010-in-game-recommendations.md))
+
+- [x] Lua port of `flipping` and `vendor-flip`, market stats and AH fees, as a pluggable registry
+- [x] Parity tests: `fixtures/strategy-parity.lua` generated from the TypeScript and checked against the Lua
+- [x] Settings string: **Copy to addon** on the site, paste box in the panel, validated and clamped, saved per account
+- [x] Stage 1: read-only panel (`/aucz`, button on the AH): strategy, gold, budget, scan age, list with reasons
+- [x] Stage 2: Buy button: live re-check, never above the max price or the quantity, one purchase per click (commodities: lock then confirm)
+- [ ] Run the panel and buying parts of the [in-game checklist](addon.md#in-game-test-checklist)
+- [ ] Stage 3: Post buttons for items to sell (relist what was bought, at the recommended price and duration)
+- [ ] Port the selling strategies once they exist on the site
+
 ## Phase 4: Blacklist and persistence
 
 - [ ] `core/filters`: filter framework, soulbound filter, blacklist filter
@@ -71,6 +82,5 @@ Goal: a real exported file from the game loads on the site.
 - Crafting / disenchanting / reselling recommendations
 - Sales history and actual-vs-expected tracking
 - Copy/paste export string alternative to file upload
-- In-game helper to post the recommended auctions (within Blizzard's rules)
 - Item icons/tooltips (pending the external-requests decision)
 - Publish the addon on CurseForge

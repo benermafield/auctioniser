@@ -318,7 +318,7 @@ scenario("without Auctionator", function()
   g.login()
   g.slash("status")
   g.slash("export")
-  g.slash("")
+  g.slash("help")
   local db = g.logout()
   noErrors(g)
   check(db.characters["Vexa-Forever"] ~= nil, "empty realm name falls back to 'Forever'")
@@ -365,6 +365,12 @@ scenario("newer schema", function()
   eq(db.schemaVersion, 1, "reset to current schema")
   check(db.characters.x == nil, "old data dropped")
 end)
+
+-- Strategies: the Lua port must match the site's results ----------------------
+require("parity")({ check = check, eq = eq, scenario = scenario })
+
+-- In-game panel and buying -----------------------------------------------------
+require("panel")({ check = check, eq = eq, scenario = scenario })
 
 -- Golden file ---------------------------------------------------------------
 scenario("saved file matches fixture", function()

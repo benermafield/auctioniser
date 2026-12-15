@@ -5,6 +5,8 @@ import {
   Anchor,
   Badge,
   Button,
+  Code,
+  CopyButton,
   Group,
   List,
   Paper,
@@ -22,8 +24,10 @@ import {
 } from '@mantine/core';
 import {
   IconAlertTriangle,
+  IconCheck,
   IconChevronDown,
   IconChevronRight,
+  IconCopy,
   IconInfoCircle,
   IconSettings,
 } from '@tabler/icons-react';
@@ -33,6 +37,7 @@ import type { ItemInfo } from '../../core/model/types';
 import { auctionHousesFor, buildStrategyInput } from '../../core/recommend/input';
 import { sanitiseParams } from '../../core/recommend/params';
 import { strategies, strategyById } from '../../core/recommend/registry';
+import { encodeSettings } from '../../core/recommend/settingsString';
 import type { Detail, ParamValue, Reason, Recommendation, StrategyResult } from '../../core/recommend/types';
 import { ItemName } from '../components/ItemName';
 import { Money } from '../components/Money';
@@ -180,6 +185,7 @@ export function RecommendationsPage() {
                       Reset to defaults
                     </Button>
                   </Group>
+                  <AddonSettings text={encodeSettings(strategy, params)} />
                 </Stack>
               </Accordion.Panel>
             </Accordion.Item>
@@ -462,5 +468,34 @@ function RecDetails({ rec }: { rec: Recommendation }) {
         </Stack>
       )}
     </Group>
+  );
+}
+
+/** The settings string for the in-game panel (ADR-0010), with a copy button. */
+function AddonSettings({ text }: { text: string }) {
+  return (
+    <Paper withBorder p="sm" bg="dark.7">
+      <Stack gap={6}>
+        <Group gap="sm">
+          <CopyButton value={text}>
+            {({ copied, copy }) => (
+              <Button
+                size="xs"
+                color={copied ? 'teal' : undefined}
+                leftSection={copied ? <IconCheck size={14} /> : <IconCopy size={14} />}
+                onClick={copy}
+              >
+                {copied ? 'Copied' : 'Copy to addon'}
+              </Button>
+            )}
+          </CopyButton>
+          <Code style={{ userSelect: 'all', wordBreak: 'break-all' }}>{text}</Code>
+        </Group>
+        <Text size="xs" c="dimmed">
+          To use these settings in game: type <Code>/aucz</Code>, click <b>Settings</b>, paste (Ctrl+V) and
+          click <b>Apply</b>. Needs addon 0.4.0 or later.
+        </Text>
+      </Stack>
+    </Paper>
   );
 }

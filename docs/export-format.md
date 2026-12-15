@@ -1,6 +1,6 @@
 # Export format specification
 
-> Status: **schemaVersion 1, written by addon v0.3.0** (not yet confirmed against the real game). 0.3.0 added full-scan listings and price history as optional fields (no version bump: [rule 2](#design-rules)). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
+> Status: **schemaVersion 1, written by addon v0.4.0** (not yet confirmed against the real game). 0.3.0 added full-scan listings and price history as optional fields, and 0.4.0 added the optional `settings` field (no version bump: [rule 2](#design-rules)). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
 
 This is the contract between the addon (writer) and the website (reader). Sample files that conform to it live in `fixtures/` and are used by the site's tests.
 
@@ -147,7 +147,30 @@ AuctioniserDB = {
 | `listings.items[*].levels` | Only present when the ladder was capped. `quantity` and `auctions` still cover every level. |
 | Neutral AH | Detected from the zone name (Booty Bay, Gadgetzan, Everlook; English client names only) when the AH opens. Elsewhere, or in other languages, the faction AH is assumed. |
 | `items` | Only items some character still holds. The addon prunes the rest on each refresh. |
+| `settings` | Optional, written by addon 0.4.0+: `{ strategyId, house, params = { [strategyId] = { key = value } } }`, the in-game panel's choices and the settings pasted from the site. The site ignores it. Not part of the contract: no schema bump. |
 | `characters` | Every character on the account that has run the addon. The site also merges characters across several uploaded files (several WoW accounts): see [ADR-0006](decisions/0006-local-data-library.md). |
+
+## Settings string (site → addon)
+
+Strategy settings go the other way, from the site to the addon, as a short line of text the player copies (the **Copy to addon** button on the Recommendations page) and pastes into the in-game panel's Settings box ([ADR-0010](decisions/0010-in-game-recommendations.md)). Chat can't be used: its input is capped at 255 characters.
+
+```
+AUC1:flipping:reservePercent=25,minProfit=20000,duration=24h
+│  │ │        └─ key=value pairs, comma-separated, only values that differ from the defaults
+│  │ └─ strategy id
+│  └─ settings-string version (1)
+└─ prefix
+```
+
+- **Values:** numbers are plain decimals (`1.5`, `-3`; no exponents), with money in copper. Booleans are `true`/`false` (`1`/`0` also accepted). Selects use the option's value (`8h`).
+- **Order:** keys follow the strategy's parameter order. `AUC1:flipping:` (nothing after the second colon) means all defaults.
+- **Decoding** (`web/src/core/recommend/settingsString.ts` and `addon/Auctioniser/Recommend/Engine.lua`, same rules):
+  - Surrounding whitespace is ignored, around the whole string and around each pair.
+  - The wrong prefix or an unknown version or strategy rejects the line.
+  - An unknown key, a bad value or an unknown option is skipped with a warning; the default is used for it.
+  - Numbers outside the parameter's range are clamped, with a warning.
+- **In the panel:** one string per line, so several strategies can be pasted at once. The last line's strategy becomes the active one. The panel stores only the keys given, per strategy, in `AuctioniserDB.settings.params`.
+- **Changes:** a new parameter needs no version bump (older addons ignore it with a warning). A change in meaning or syntax bumps the version (`AUC2`). Both decoders are checked against the same cases in `fixtures/strategy-parity.lua`.
 
 ## Versioning and migrations
 

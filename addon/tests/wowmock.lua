@@ -29,6 +29,137 @@ function M.link(itemID, name, quality, suffix)
   return string.format("|cff%s|Hitem:%d::::::%s:::::::|h[%s]|h|r", colours[quality or 1], itemID, suffix and tostring(suffix) or "", name)
 end
 
+
+---------------------------------------------------------------------------
+-- UI widgets. Only methods the real client has are allowed (per widget type), so a typo in the
+-- addon's UI code fails the tests instead of erroring in game. Layout isn't simulated.
+---------------------------------------------------------------------------
+local function set(list)
+  local t = {}
+  for _, k in ipairs(list) do t[k] = true end
+  return t
+end
+local REGION = { "SetPoint", "ClearAllPoints", "SetAllPoints", "SetSize", "SetWidth", "SetHeight", "GetWidth",
+  "GetHeight", "Show", "Hide", "IsShown", "SetShown", "IsVisible", "GetParent", "GetName", "SetAlpha" }
+local FRAME = { "SetScript", "GetScript", "HookScript", "EnableMouse", "EnableMouseWheel", "SetMovable", "RegisterForDrag",
+  "StartMoving", "StopMovingOrSizing", "SetClampedToScreen", "SetFrameStrata", "SetFrameLevel", "CreateFontString",
+  "CreateTexture", "RegisterEvent", "UnregisterEvent", "SetToplevel" }
+local function concat(...)
+  local out = {}
+  for _, list in ipairs({ ... }) do for _, k in ipairs(list) do out[#out + 1] = k end end
+  return out
+end
+local METHODS = {
+  Frame = set(concat(REGION, FRAME)),
+  Button = set(concat(REGION, FRAME, { "SetText", "GetText", "Enable", "Disable", "IsEnabled", "SetEnabled",
+    "SetHighlightTexture", "SetNormalTexture", "SetPushedTexture", "Click", "GetFontString", "SetNormalFontObject" })),
+  Slider = set(concat(REGION, FRAME, { "SetValueStep", "SetValue", "GetValue", "SetMinMaxValues", "GetMinMaxValues",
+    "SetThumbTexture", "SetOrientation", "SetObeyStepOnDrag" })),
+  EditBox = set(concat(REGION, FRAME, { "SetText", "GetText", "SetMultiLine", "SetMaxLetters", "SetAutoFocus", "SetFocus",
+    "ClearFocus", "SetFontObject", "HighlightText", "SetTextInsets" })),
+  GameTooltip = set(concat(REGION, FRAME, { "SetOwner", "SetText", "AddLine", "SetHyperlink", "ClearLines", "NumLines" })),
+  FontString = set(concat(REGION, { "SetText", "GetText", "SetWordWrap", "SetJustifyH", "SetJustifyV", "SetTextColor",
+    "SetFontObject", "SetNonSpaceWrap" })),
+  Texture = set(concat(REGION, { "SetColorTexture", "SetTexture", "SetVertexColor", "SetBlendMode" })),
+}
+local BACKDROP = set({ "SetBackdrop", "SetBackdropColor", "SetBackdropBorderColor" })
+local TEMPLATES = {
+  UIPanelButtonTemplate = "Button",
+  UIPanelCloseButton = "Button",
+  BackdropTemplate = "any",
+  InputBoxTemplate = "EditBox",
+}
+
+local Widget = {}
+
+local function newWidget(g, kind, name, parent, template)
+  local w = { g = g, kind = kind, name = name, parent = parent, scripts = {}, shown = true, enabled = true, text = nil,
+    value = 0, min = 0, max = 0, children = {}, lines = {}, backdrop = false }
+  if template then
+    for t in template:gmatch("[^,%s]+") do
+      local want = TEMPLATES[t]
+      assert(want, "unknown frame template " .. t)
+      assert(want == "any" or want == kind, t .. " is not a template for a " .. kind)
+      if t == "BackdropTemplate" then w.backdrop = true end
+    end
+  end
+  if parent then table.insert(parent.children, w) end
+  g.widgets[#g.widgets + 1] = w
+  return setmetatable(w, {
+    __index = function(self, key)
+      local impl = Widget[key]
+      local allowed = METHODS[kind][key] or (self.backdrop and BACKDROP[key])
+      if impl and allowed then return impl end
+      if allowed then return function() end end
+      if impl == nil and type(key) == "string" and key:match("^[A-Z]") then
+        error(string.format("%s has no method %s", kind, key), 2)
+      end
+      return nil
+    end,
+  })
+end
+
+function Widget:SetScript(event, fn) self.scripts[event] = fn end
+function Widget:GetScript(event) return self.scripts[event] end
+function Widget:HookScript(event, fn)
+  local old = self.scripts[event]
+  self.scripts[event] = function(...) if old then old(...) end fn(...) end
+end
+function Widget:Show()
+  if not self.shown then
+    self.shown = true
+    if self.scripts.OnShow then self.scripts.OnShow(self) end
+  end
+end
+function Widget:Hide()
+  if self.shown then
+    self.shown = false
+    if self.scripts.OnHide then self.scripts.OnHide(self) end
+  end
+end
+function Widget:IsShown() return self.shown end
+function Widget:IsVisible()
+  local w = self
+  while w do
+    if not w.shown then return false end
+    w = w.parent
+  end
+  return true
+end
+function Widget:SetShown(v) if v then self:Show() else self:Hide() end end
+function Widget:GetParent() return self.parent end
+function Widget:GetName() return self.name end
+function Widget:SetText(t) self.text = t end
+function Widget:GetText() return self.text end
+function Widget:Enable() self.enabled = true end
+function Widget:Disable() self.enabled = false end
+function Widget:SetEnabled(v) self.enabled = v and true or false end
+function Widget:IsEnabled() return self.enabled end
+function Widget:SetMinMaxValues(lo, hi)
+  self.min, self.max = lo, hi
+  local clamped = math.min(hi, math.max(lo, self.value))
+  if clamped ~= self.value then self:SetValue(clamped) end
+end
+function Widget:GetMinMaxValues() return self.min, self.max end
+function Widget:SetValue(v)
+  v = math.min(self.max, math.max(self.min, v))
+  if v ~= self.value then
+    self.value = v
+    if self.scripts.OnValueChanged then self.scripts.OnValueChanged(self, v) end
+  end
+end
+function Widget:GetValue() return self.value end
+function Widget:CreateFontString(name) return newWidget(self.g, "FontString", name, self) end
+function Widget:CreateTexture(name) return newWidget(self.g, "Texture", name, self) end
+function Widget:SetOwner(owner) self.owner = owner; self.lines = {} end
+function Widget:ClearLines() self.lines = {} end
+function Widget:AddLine(t) table.insert(self.lines, t) end
+function Widget:SetHyperlink(link) self.lines = { link } end
+function Widget:NumLines() return #self.lines end
+function Widget:Click(...) if self.enabled and self.scripts.OnClick then self.scripts.OnClick(self, ...) end end
+
+M.newWidget = newWidget
+
 --- opts:
 ---   player = { name, realm, faction, class, level, money }
 ---   items = { [itemKey] = { name, quality, itemLevel, requiredLevel, maxStack, sellPrice, classID, subclassID, bindType, icon } }
@@ -65,16 +196,49 @@ function M.newGame(opts)
       if addon == "Auctionator" and field == "Version" then return "10.0.0" end
     end,
   }
-  env.C_Timer = { After = function(_, fn) table.insert(g.timers, fn) end }
-  env.CreateFrame = function()
-    local f = { scripts = {} }
-    function f:RegisterEvent(e)
+  -- Timers run when due: g.runTimers() runs everything due within a second (short delays);
+  -- longer ones (timeouts) wait until g.advance() moves the clock past them.
+  env.C_Timer = { After = function(seconds, fn) table.insert(g.timers, { due = g.now + (seconds or 0), fn = fn }) end }
+  g.widgets = {}
+  local KINDS = { Frame = true, Button = true, Slider = true, EditBox = true, GameTooltip = true }
+  env.CreateFrame = function(kind, name, parent, template)
+    assert(KINDS[kind], "CreateFrame: unsupported frame type " .. tostring(kind))
+    local f = newWidget(g, kind, name, parent, template)
+    f.g = g
+    -- Event frames: dispatched by g.fire.
+    rawset(f, "RegisterEvent", function(self, e)
       events[e] = events[e] or {}
       table.insert(events[e], self)
-    end
-    function f:SetScript(name, fn) self.scripts[name] = fn end
+    end)
+    if name then env[name] = f end
     table.insert(frames, f)
     return f
+  end
+  env.UIParent = env.CreateFrame("Frame", "UIParent")
+  env.GameTooltip = env.CreateFrame("GameTooltip", "GameTooltip", env.UIParent)
+  env.GameTooltip:Hide()
+  env.UISpecialFrames = {}
+  env.BackdropTemplateMixin = {}
+  for _, font in ipairs({ "GameFontNormal", "GameFontNormalSmall", "GameFontNormalLarge", "GameFontHighlight",
+    "GameFontHighlightSmall", "ChatFontNormal" }) do
+    env[font] = { font = font }
+  end
+  env.ITEM_QUALITY_COLORS = {}
+  for q, hex in pairs({ [0] = "ff9d9d9d", [1] = "ffffffff", [2] = "ff1eff00", [3] = "ff0070dd", [4] = "ffa335ee" }) do
+    env.ITEM_QUALITY_COLORS[q] = { hex = "|c" .. hex }
+  end
+  -- Clicks are hardware events: protected functions (purchases) may only run inside one.
+  g.hardware = false
+  function g.click(button, ...)
+    assert(button:IsVisible(), "clicked a hidden button")
+    g.hardware = true
+    local ok, err = pcall(button.Click, button, ...)
+    g.hardware = false
+    if not ok then error(err, 2) end
+  end
+  local function protected(name)
+    if not g.hardware then table.insert(g.errors, "ADDON_ACTION_BLOCKED: " .. name .. " outside a click") end
+    return g.hardware
   end
 
   -- player
@@ -85,6 +249,7 @@ function M.newGame(opts)
   env.UnitClass = function() return p.class, p.class end
   env.UnitLevel = function() return p.level end
   env.GetMoney = function() return p.money end
+  g.player = p
 
   -- items
   g.requested = {}
@@ -100,10 +265,10 @@ function M.newGame(opts)
   end
   local function requestLoad(itemID)
     g.requested[itemID] = true
-    table.insert(g.timers, function()
+    table.insert(g.timers, { due = g.now, fn = function()
       if opts.uncached then opts.uncached[itemID] = nil end
       g.fire("GET_ITEM_INFO_RECEIVED", itemID, true)
-    end)
+    end })
   end
 
   -- containers
@@ -159,6 +324,119 @@ function M.newGame(opts)
         }
       end,
     }
+
+    -- Buying. opts.ah = { commodities = { [itemID] = { { unitPrice, quantity, own }, ... } },
+    --   items = { [itemID] = { { auctionID, buyout, quantity, link, own }, ... } } }
+    -- Search results arrive as events on the next timer run; purchases need a click (g.hardware).
+    local ah = opts.ah or { commodities = {}, items = {} }
+    ah.commodities = ah.commodities or {}
+    ah.items = ah.items or {}
+    g.ah = ah
+    g.ahCalls = {}
+    local function call(name, ...)
+      table.insert(g.ahCalls, { name = name, ... })
+    end
+    local function cheapest(itemID, quantity)
+      local rows = {}
+      for _, r in ipairs(ah.commodities[itemID] or {}) do
+        if not r.own then rows[#rows + 1] = r end
+      end
+      table.sort(rows, function(a, b) return a.unitPrice < b.unitPrice end)
+      local total, left = 0, quantity
+      for _, r in ipairs(rows) do
+        local take = math.min(left, r.quantity)
+        total = total + take * r.unitPrice
+        left = left - take
+        if left == 0 then break end
+      end
+      return left == 0 and total or nil, rows
+    end
+    local AH = env.C_AuctionHouse
+    env.Enum.AuctionHouseSortOrder = { Price = 0, Name = 1, Level = 2, Bid = 3, Buyout = 4 }
+    AH.MakeItemKey = function(itemID) return { itemID = itemID, itemLevel = 0, itemSuffix = 0, battlePetSpeciesID = 0 } end
+    AH.GetItemKeyInfo = function(itemKey)
+      return { itemID = itemKey.itemID, isCommodity = ah.commodities[itemKey.itemID] ~= nil }
+    end
+    AH.SendSearchQuery = function(itemKey, sorts, separateOwner)
+      call("SendSearchQuery", itemKey.itemID, separateOwner)
+      g.later(function()
+        if ah.commodities[itemKey.itemID] then
+          g.fire("COMMODITY_SEARCH_RESULTS_UPDATED", itemKey.itemID)
+        else
+          g.fire("ITEM_SEARCH_RESULTS_UPDATED", itemKey)
+        end
+      end)
+    end
+    AH.GetNumCommoditySearchResults = function(itemID) return #(ah.commodities[itemID] or {}) end
+    AH.GetCommoditySearchResultInfo = function(itemID, i)
+      local r = ah.commodities[itemID][i]
+      return r and { itemID = itemID, unitPrice = r.unitPrice, quantity = r.quantity, containsOwnerItem = r.own or false,
+        containsAccountItem = false }
+    end
+    AH.GetNumItemSearchResults = function(itemKey) return #(ah.items[itemKey.itemID] or {}) end
+    AH.GetItemSearchResultInfo = function(itemKey, i)
+      local r = ah.items[itemKey.itemID][i]
+      return r and { auctionID = r.auctionID, buyoutAmount = r.buyout, quantity = r.quantity, itemLink = r.link,
+        containsOwnerItem = r.own or false, containsAccountItem = false, itemKey = itemKey }
+    end
+    AH.StartCommoditiesPurchase = function(itemID, quantity)
+      call("StartCommoditiesPurchase", itemID, quantity)
+      if not protected("StartCommoditiesPurchase") then return end
+      local total = cheapest(itemID, quantity)
+      if ah.lockExtra then total = total and total + ah.lockExtra end
+      g.later(function()
+        if total then
+          g.locked = { itemID = itemID, quantity = quantity, total = total }
+          g.fire("COMMODITY_PRICE_UPDATED", math.floor(total / quantity), total)
+        else
+          g.fire("COMMODITY_PRICE_UNAVAILABLE")
+        end
+      end)
+    end
+    AH.CancelCommoditiesPurchase = function()
+      call("CancelCommoditiesPurchase")
+      g.locked = nil
+    end
+    AH.ConfirmCommoditiesPurchase = function(itemID, quantity)
+      call("ConfirmCommoditiesPurchase", itemID, quantity)
+      if not protected("ConfirmCommoditiesPurchase") then return end
+      local lock = g.locked
+      assert(lock and lock.itemID == itemID and lock.quantity == quantity, "confirm without a matching price lock")
+      g.locked = nil
+      -- Take the units, cheapest first.
+      local _, rows = cheapest(itemID, quantity)
+      local left = quantity
+      for _, r in ipairs(rows) do
+        local take = math.min(left, r.quantity)
+        r.quantity = r.quantity - take
+        left = left - take
+      end
+      for i = #ah.commodities[itemID], 1, -1 do
+        if ah.commodities[itemID][i].quantity == 0 then table.remove(ah.commodities[itemID], i) end
+      end
+      p.money = p.money - lock.total
+      g.spent = (g.spent or 0) + lock.total
+      g.later(function() g.fire("COMMODITY_PURCHASE_SUCCEEDED") end)
+    end
+    AH.PlaceBid = function(auctionID, amount)
+      call("PlaceBid", auctionID, amount)
+      if not protected("PlaceBid") then return end
+      for _, list in pairs(ah.items) do
+        for i, r in ipairs(list) do
+          if r.auctionID == auctionID then
+            assert(amount == r.buyout, "PlaceBid with the wrong amount")
+            table.remove(list, i)
+            p.money = p.money - amount
+            g.spent = (g.spent or 0) + amount
+            g.later(function() g.fire("AUCTION_HOUSE_PURCHASE_COMPLETED", auctionID) end)
+            return
+          end
+        end
+      end
+      g.later(function() g.fire("UI_ERROR_MESSAGE", 1, "That auction is gone.") end)
+    end
+    env.AuctionHouseFrame = env.CreateFrame("Frame", "AuctionHouseFrame", env.UIParent)
+    env.AuctionHouseFrame:Hide()
   end
 
   -- mail
@@ -241,6 +519,16 @@ function M.newGame(opts)
         end,
       },
     }
+    -- Its auction house request queue and item key lookup, used when buying.
+    env.Auctionator.AH = {
+      Queue = { Enqueue = function(self, fn)
+        assert(type(self) == "table" and type(fn) == "function", "Queue:Enqueue(fn)")
+        g.later(fn)
+      end },
+      GetItemKeyInfo = function(itemKey, callback)
+        g.later(function() callback(env.C_AuctionHouse.GetItemKeyInfo(itemKey)) end)
+      end,
+    }
     -- Simulate an Auctionator Full Scan finishing. auctions: { { itemID, count, buyout, owner, name, quality } }
     function g.fullScan(auctions)
       local raw = {}
@@ -257,15 +545,28 @@ function M.newGame(opts)
   env.AuctioniserDB = opts.savedDB
 
   function g.fire(event, ...)
+    local ahFrame = rawget(env, "AuctionHouseFrame")
+    if ahFrame and event == "AUCTION_HOUSE_SHOW" then ahFrame:Show() end
+    if ahFrame and event == "AUCTION_HOUSE_CLOSED" then ahFrame:Hide() end
     for _, f in ipairs(events[event] or {}) do f.scripts.OnEvent(f, event, ...) end
   end
   function g.runTimers()
-    while #g.timers > 0 do
-      local fns = g.timers
+    local ran = true
+    while ran do
+      ran = false
+      local pending = g.timers
       g.timers = {}
-      for _, fn in ipairs(fns) do fn() end
+      for _, t in ipairs(pending) do
+        if t.due <= g.now + 1 then
+          t.fn()
+          ran = true
+        else
+          table.insert(g.timers, t)
+        end
+      end
     end
   end
+  function g.later(fn) table.insert(g.timers, { due = g.now, fn = fn }) end
   function g.slash(msg) env.SlashCmdList.AUCTIONISER(msg) end
   function g.advance(seconds) g.now = g.now + seconds end
 

@@ -13,7 +13,7 @@ It has two parts that live in this one repo:
 
 ## Current status
 
-**Phase 3: recommendations.** The site imports export files, stores them locally, merges characters, and shows items, stored files and recommendations. The first strategies are **flipping** and vendor flip. The addon (v0.3.0) collects bags, bank, mail, own auctions, Auctionator prices and price history, and every listing from Auctionator's Full Scan. It's tested in a simulated client but **not yet in the real game**. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+**Phase 3: recommendations.** The site imports export files, stores them locally, merges characters, and shows items, stored files and recommendations. The first strategies are **flipping** and vendor flip. The addon (v0.4.0) collects bags, bank, mail, own auctions, Auctionator prices and price history, and every listing from Auctionator's Full Scan. It also has a simple in-game recommendations panel (`/aucz`) running Lua ports of the strategies, with one-click buying. Settings are tuned on the site and pasted in ([ADR-0010](docs/decisions/0010-in-game-recommendations.md)). It's tested in a simulated client but **not yet in the real game**. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
 
 ## Documentation map
 
@@ -48,6 +48,7 @@ It has two parts that live in this one repo:
 - **Answer open questions in [docs/open-questions.md](docs/open-questions.md)** when they're resolved, and link to where the answer now lives.
 - **Keep core logic UI-free.** Parsing, the domain model, pricing maths, filtering and recommendation code must not import UI code. That keeps it testable and lets the UI change freely. ([docs/architecture.md](docs/architecture.md))
 - **Export format changes are three-part:** bump `schemaVersion`, add a migration in the site, and update both the spec and the sample fixtures.
+- **Strategies run on both sides.** A strategy that also runs in the addon is changed in TypeScript and Lua together, kept in step by `fixtures/strategy-parity.lua` ([recommendation-engine.md](docs/recommendation-engine.md#in-game-port-and-parity)).
 - **Fixtures first.** Sample export files in `fixtures/` are the contract between addon and site. Site tests run against them. Addon output should match them.
 - **Spelling:** British English in docs and UI text (organise, colour, …). Code identifiers follow normal language conventions.
 
@@ -63,6 +64,7 @@ Site (run in `web/`, Node 22+):
 | `npm run lint` | ESLint + Prettier check (`npm run format` to fix formatting) |
 | `npm run typecheck` | TypeScript check |
 | `npm run build` | Typecheck + production build to `web/dist` |
+| `npm run parity:update` | Regenerate `fixtures/strategy-parity.lua` from the TypeScript strategies (then make the Lua match) |
 
 Before committing site changes, run `npm run lint && npm run typecheck && npm test`. CI (`.github/workflows/site.yml`) runs the same checks plus a build on every PR, and deploys to GitHub Pages on `main`.
 

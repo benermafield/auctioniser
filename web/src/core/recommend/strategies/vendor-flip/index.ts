@@ -3,7 +3,13 @@
  * No AH cut, no deposit, no waiting. See README.md in this folder.
  */
 import { formatMoney } from '../../../format/money';
-import type { Reason, Recommendation, RecommendationStrategy, StrategyResult } from '../../types';
+import {
+  byScore,
+  type Reason,
+  type Recommendation,
+  type RecommendationStrategy,
+  type StrategyResult,
+} from '../../types';
 
 const HOUR = 3600;
 
@@ -112,7 +118,7 @@ export const vendorFlip: RecommendationStrategy<typeof vendorFlipParams> = {
         ],
       });
     }
-    recs.sort((a, b) => b.score - a.score || a.itemKey.localeCompare(b.itemKey));
+    recs.sort(byScore);
 
     const gold = input.character.money;
     let planned = 0;

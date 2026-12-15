@@ -61,3 +61,7 @@ Research summary (December 2026), mostly rules of thumb from gold-making guides:
 - [The Lazy Goldmaker: material flipping in Classic](https://thelazygoldmaker.com/material-flipping-is-still-the-king-of-entry-level-goldmaking-in-classic): buy at ≤ 80% of market value, sell at about 100%.
 - [The Lazy Goldmaker: resetting markets](https://thelazygoldmaker.com/advanced-gold-making-tactics-resetting-markets) and [Cold's Gold Factory: tips for resetting](http://coldsgoldfactory.blogspot.com/2011/03/tips-for-resetting-market.html): resets need capital and suit low-competition, slower markets. Defending them needs gold to keep buying undercuts.
 - [Deposit fee](https://warcraft.wiki.gg/wiki/Deposit_fee): based on vendor price; refunded on sale, lost on expiry.
+
+## In game
+
+Ported to Lua in `addon/Auctioniser/Recommend/Strategies/` and kept in step by the parity tests ([recommendation-engine.md](../../../../../../docs/recommendation-engine.md#in-game-port-and-parity)). Change both together.

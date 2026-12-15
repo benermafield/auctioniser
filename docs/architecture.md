@@ -21,7 +21,17 @@
                                                       └───────────────────────────────────────────────┘
 ```
 
-The **export file** is the only contract between the two halves. It is specified in [export-format.md](export-format.md) and pinned down by sample files in `fixtures/`.
+The **export file** is the main contract between the two halves. It is specified in [export-format.md](export-format.md) and pinned down by sample files in `fixtures/`.
+
+Since [ADR-0010](decisions/0010-in-game-recommendations.md), the addon also gives recommendations itself, in a simple panel at the Auction House, and can buy them (one click per purchase). That makes two more contracts:
+
+- **Strategies exist twice**: in TypeScript (`web/src/core/recommend/strategies/`) and as a Lua 5.1 port (`addon/Auctioniser/Recommend/`). `fixtures/strategy-parity.lua` holds the TypeScript results on shared cases. The site's tests regenerate and compare it, and the addon's tests check the Lua gets the same results. See [the parity section](recommendation-engine.md#in-game-port-and-parity).
+- **Settings flow site → addon** as a pasted settings string (`AUC1:flipping:reservePercent=25`), specified in [export-format.md](export-format.md#settings-string-site--addon). The site stays the place to tune them.
+
+```
+ site: Recommendations ─ "Copy to addon" ─► AUC1:<strategy>:<k=v,…> ─ paste ─► addon panel ─► AuctioniserDB.settings
+ web/…/strategies (TS) ─ npm run parity:update ─► fixtures/strategy-parity.lua ◄─ checked by ─ addon/tests (Lua)
+```
 
 ## Repository layout (planned)
 
@@ -32,11 +42,15 @@ The **export file** is the only contract between the two halves. It is specified
 ├── docs/                      # plans, specs, decisions (this folder)
 │   └── decisions/             # ADRs
 ├── fixtures/                  # sample export files: the addon↔site contract
-│   └── export-v1-basic.lua
+│   ├── export-v1-*.lua
+│   └── strategy-parity.lua    # generated: TS strategy results the Lua port must match
 ├── addon/
-│   └── Auctioniser/           # exactly what goes into Interface/AddOns/Auctioniser
-│       ├── Auctioniser.toc
-│       └── *.lua
+│   ├── Auctioniser/           # exactly what goes into Interface/AddOns/Auctioniser
+│   │   ├── Auctioniser.toc
+│   │   ├── *.lua, Collectors/, Sources/   # gathering data
+│   │   ├── Recommend/         # Lua port of the strategies (engine, stats, input, strategies/)
+│   │   └── UI/                # in-game panel and buying
+│   └── tests/                 # simulated client, parity and panel tests
 ├── web/                       # the site (TypeScript + Vite + React)
 │   ├── src/
 │   │   ├── core/              # pure logic, NO UI imports (see below)
@@ -110,7 +124,7 @@ Rules:
 
 | To add… | Do this | Touches |
 |---|---|---|
-| A recommendation strategy | Implement `RecommendationStrategy`, register it | `core/recommend/strategies/<id>/` only |
+| A recommendation strategy | Implement `RecommendationStrategy`, register it. To offer it in game too: port it to `addon/Auctioniser/Recommend/Strategies/`, add parity cases, `npm run parity:update` | `core/recommend/strategies/<id>/` (+ the Lua port and parity cases) |
 | A filter (e.g. "never sell below X") | Implement `Filter`, register it | `core/filters/` (+ a setting in UI if user-facing) |
 | New data from the addon | Collect in addon → bump schema → migration → model field | addon, `export-format.md`, `core/schema`, `core/model`, fixtures |
 | Another price source (besides Auctionator) | Addon `Sources/<id>.lua` writes under `market.<id>`. Add `<id>` to `MARKET_SOURCES`. Strategies read through the model's `MarketData` | addon, export spec, model |

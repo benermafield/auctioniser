@@ -135,8 +135,10 @@ end
 
 local function help()
   ns.Print("v" .. ns.VERSION .. " commands:")
+  ns.Print("  /aucz – open the recommendations panel")
   ns.Print("  /aucz export – refresh everything and explain how to upload")
   ns.Print("  /aucz status – show what has been recorded and how fresh it is")
+  ns.Print("  /aucz help – this list")
 end
 
 SLASH_AUCTIONISER1 = "/auctioniser"
@@ -147,6 +149,8 @@ SlashCmdList.AUCTIONISER = function(msg)
     export()
   elseif cmd == "status" then
     status()
+  elseif cmd == "" then
+    ns.Panel.Toggle()
   else
     help()
   end

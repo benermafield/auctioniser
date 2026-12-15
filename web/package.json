@@ -9,6 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
+    "parity:update": "UPDATE_PARITY=1 vitest run src/core/recommend/parity",
     "typecheck": "tsc --noEmit -p .",
     "lint": "eslint . && prettier --check .",
     "format": "prettier --write ."

@@ -165,3 +165,11 @@ export interface RecommendationStrategy<S extends ParamSpec = ParamSpec> {
   requires?: DataRequirement[];
   recommend(input: StrategyInput, params: ParamValues<S>): StrategyResult;
 }
+
+/**
+ * Best first: higher score, then itemKey in plain character order (not locale order, so the
+ * addon's Lua port sorts identically).
+ */
+export function byScore(a: Recommendation, b: Recommendation): number {
+  return b.score - a.score || (a.itemKey < b.itemKey ? -1 : a.itemKey > b.itemKey ? 1 : 0);
+}

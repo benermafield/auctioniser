@@ -7,6 +7,7 @@ import { historyStats, ladderMedian, type HistoryStats } from '../../../market/s
 import type { Copper, ItemInfo, ItemListings, PriceLevel } from '../../../model/types';
 import { AUCTION_DURATIONS, depositPerUnit, type AuctionDuration } from '../../../pricing/auctionHouse';
 import { heldCount } from '../../input';
+import { byScore } from '../../types';
 import type {
   Detail,
   ParamValues,
@@ -459,7 +460,7 @@ export const flipping: RecommendationStrategy<typeof flippingParams> = {
       const r = recommendItem(input, itemKey, listings, input.items[itemKey], p, scanAgeHours, gold, skipped);
       if (r) recs.push(r);
     }
-    recs.sort((a, b) => b.score - a.score || a.itemKey.localeCompare(b.itemKey));
+    recs.sort(byScore);
 
     // Budget: best-scored first, each needing its cost plus headroom.
     let planned = 0;
