@@ -1,0 +1,59 @@
+# CLAUDE.md
+
+Guidance for Claude (and humans) working in this repository. Read this first, then the doc it points you to for the task at hand.
+
+## What this project is
+
+**Auctioniser** helps *World of Warcraft: Forever* players decide what to sell on the Auction House, and at what price.
+
+It has two parts that live in this one repo:
+
+1. **The Auctioniser addon** (Lua, runs inside the game). It collects the player's items plus market data from the existing **Auctioneer** addon, and writes it all to a file in our own format.
+2. **The Auctioniser website** (static, client-side only, hosted on GitHub Pages). The player uploads that file. The site shows their items, recommends what to auction and how, and lets them blacklist items they never want to sell. The addon is also downloaded from this site.
+
+## Current status
+
+**Phase 0: planning.** No code yet. Most technical choices are *proposed*, not final. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+
+## Documentation map
+
+| Doc | Read it when… |
+|---|---|
+| [docs/vision.md](docs/vision.md) | You need the goals, non-goals, and the user flow |
+| [docs/architecture.md](docs/architecture.md) | You're touching anything structural: how the parts fit, module boundaries, extension points |
+| [docs/export-format.md](docs/export-format.md) | You're changing what the addon writes or how the site reads it |
+| [docs/addon.md](docs/addon.md) | You're working on the in-game addon |
+| [docs/web-app.md](docs/web-app.md) | You're working on the site: UI, state, persistence, build/deploy |
+| [docs/recommendation-engine.md](docs/recommendation-engine.md) | You're adding or changing a recommendation strategy |
+| [docs/roadmap.md](docs/roadmap.md) | You need to know what's next |
+| [docs/open-questions.md](docs/open-questions.md) | Before you assume an answer to something undecided |
+| [docs/decisions/](docs/decisions/) | You need to know *why* something is the way it is |
+| [docs/glossary.md](docs/glossary.md) | A term is unclear |
+
+## Hard constraints (do not break without an accepted ADR)
+
+- **No backend.** The site is static files on GitHub Pages. All processing happens in the user's browser. The user's data never leaves their machine. ([ADR-0001](docs/decisions/0001-client-side-static-site.md))
+- **One repo for addon + site.** ([ADR-0002](docs/decisions/0002-monorepo-addon-and-site.md))
+- **Recommendation strategies are pluggable.** New ways of recommending are added as new strategies behind a common interface, never by special-casing the UI or the pipeline. ([ADR-0004](docs/decisions/0004-pluggable-recommendation-strategies.md))
+- **The export format is versioned.** Every file carries a `schemaVersion`. The site must keep reading older versions through migrations. ([docs/export-format.md](docs/export-format.md))
+- **WoW addons cannot write arbitrary files or make network requests.** Their only output is *SavedVariables*, which the game writes to disk on logout or `/reload`. Design around that. ([ADR-0003](docs/decisions/0003-export-via-savedvariables.md))
+
+## Working agreements
+
+- **Docs are the source of truth for plans.** When a change alters something a doc describes, update that doc in the same commit. If a doc and the code disagree, the mismatch is a bug: fix one or the other, don't leave it.
+- **Record significant decisions as ADRs** in `docs/decisions/` (see the [template](docs/decisions/0000-template.md)). Significant means hard to reverse, affects several modules, or picks between real alternatives. Don't quietly reverse an *Accepted* ADR: write a new one that supersedes it.
+- **"Proposed" means not yet confirmed by the project owner.** You may build on a proposed decision, but say so. If the work would be expensive to undo, ask first.
+- **Answer open questions in [docs/open-questions.md](docs/open-questions.md)** when they're resolved, and link to where the answer now lives.
+- **Keep core logic UI-free.** Parsing, the domain model, pricing maths, filtering and recommendation code must not import UI code. That keeps it testable and lets the UI change freely. ([docs/architecture.md](docs/architecture.md))
+- **Export format changes are three-part:** bump `schemaVersion`, add a migration in the site, and update both the spec and the sample fixtures.
+- **Fixtures first.** Sample export files in `fixtures/` are the contract between addon and site. Site tests run against them. Addon output should match them.
+- **Spelling:** British English in docs and UI text (organise, colour, …). Code identifiers follow normal language conventions.
+
+## Commands
+
+_None yet: the web app and addon haven't been scaffolded. Add build/test/lint commands here when they exist._
+
+## Git
+
+- `main` is the default branch and will be what's deployed to GitHub Pages.
+- Do work on feature branches and merge into `main` via pull requests.

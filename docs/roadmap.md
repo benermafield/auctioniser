@@ -1,0 +1,61 @@
+# Roadmap
+
+Phases are ordered by dependency. Items inside a phase can be done in parallel. Tick things off as they land, and add or reshuffle freely. This is a plan, not a promise.
+
+## Phase 0: Planning ✅ (in progress)
+
+- [x] Repo docs structure, `CLAUDE.md`, architecture, initial ADRs
+- [ ] Owner reviews docs and answers the high-priority [open questions](open-questions.md)
+- [ ] Accept or adjust the proposed ADRs (0003, 0005)
+
+## Phase 1: Walking skeleton (site)
+
+Goal: upload a hand-written fixture and see a table of items on the live Pages site.
+
+- [ ] Scaffold `web/` (Vite + TS + chosen UI framework, Vitest, ESLint/Prettier)
+- [ ] `fixtures/export-v1-basic.lua`: hand-written to match [export-format.md](export-format.md)
+- [ ] `core/import`: Lua SavedVariables parser (subset) + tests
+- [ ] `core/schema`: v1 types, validation, migration framework (even with one version)
+- [ ] `core/model`: normalisation to `Snapshot`
+- [ ] UI: import page + basic items table
+- [ ] CI: lint/test/build on PRs. Deploy to Pages on `main`
+- [ ] Fill in the **Commands** section of `CLAUDE.md`
+
+## Phase 2: Addon MVP
+
+Goal: a real exported file from the game loads on the site.
+
+- [ ] Investigate the Forever client: interface version, container/item APIs, AH API style
+- [ ] Investigate Auctioneer (Forever): which API gives market value / stats / scan data
+- [ ] Addon skeleton: TOC, core, slash commands, SavedVariables envelope
+- [ ] Collectors: character, bags, item info
+- [ ] Source: Auctioneer market values
+- [ ] Collectors: bank, mail, own auctions
+- [ ] CI: zip the addon into the site's `downloads/`. Download button on the site
+- [ ] Anonymised real export added to `fixtures/`
+
+## Phase 3: Recommendations
+
+- [ ] `core/pricing`: deposit, AH cut, money formatting (constants checked against Forever)
+- [ ] `core/recommend`: interfaces, registry, param-spec → form generator
+- [ ] Starter strategies: `baseline-market-value`, `undercut-lowest`
+- [ ] UI: strategy picker, settings form, recommendations table with reasons and totals
+
+## Phase 4: Blacklist and persistence
+
+- [ ] `core/filters`: filter framework, soulbound filter, blacklist filter
+- [ ] `core/persistence`: prefs in localStorage (versioned), snapshot in IndexedDB
+- [ ] UI: blacklist toggles in Items and Recommendations, Settings page, export/import prefs
+
+## Later / ideas backlog
+
+- Multi-character view (all characters' items together)
+- Strategy compare mode. Strategy composition (selector + pricer)
+- Real, considered strategies (needs a strategy-thinking session)
+- Per-item rules: min price, always keep N, preferred stack size
+- Crafting / disenchanting / reselling recommendations
+- Sales history and actual-vs-expected tracking
+- Copy/paste export string alternative to file upload
+- In-game helper to post the recommended auctions (within Blizzard's rules)
+- Item icons/tooltips (pending the external-requests decision)
+- Publish the addon on CurseForge
