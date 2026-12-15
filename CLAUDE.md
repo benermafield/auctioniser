@@ -81,5 +81,5 @@ The addon must stay Lua 5.1 (no `goto`, `//`, bitwise operators). Release a new 
 ## Git
 
 - `main` is the default branch. Every push to `main` deploys the site to GitHub Pages.
-- **Commit and push straight to `main`. No pull requests**, unless the owner says otherwise for a particular change.
+- **Work only on `main`: commit and push straight to it. No other branches, no pull requests**, unless the owner says otherwise.
 - Because `main` deploys immediately, run the checks (see Commands) before every push: site checks if `web/` changed, addon tests if `addon/` or `fixtures/` changed.
