@@ -72,5 +72,6 @@ Addon packaging: `scripts/package-addon.sh <out-dir>` zips `addon/Auctioniser` (
 
 ## Git
 
-- `main` is the default branch and will be what's deployed to GitHub Pages.
-- Do work on feature branches and merge into `main` via pull requests.
+- `main` is the default branch. Every push to `main` deploys the site to GitHub Pages.
+- **Commit and push straight to `main`. No pull requests**, unless the owner says otherwise for a particular change.
+- Because `main` deploys immediately, run the site checks (see Commands) before every push that touches `web/`.
