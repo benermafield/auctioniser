@@ -23,7 +23,6 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | Q5 | M | Which locations matter for v1: bags only, or bags + bank + mail? | Current plan: all three, each with a freshness timestamp. |
 | Q6 | M | Which actions should recommendations cover in v1: auction only, or also vendor / keep? | Current plan: auction / vendor / keep. |
 | Q7 | L | Should the blacklist be per account or per character by default? | Current plan: account-wide default, per-character supported in data. |
-| Q17 | M | Is it OK to read Auctionator's internals (Full Scan event, price history)? | [ADR-0009](decisions/0009-auctionator-scan-and-history.md) is *Proposed*: built on, awaiting the owner. |
 | Q18 | M | Are flipping's defaults sensible (reserve 20%, 25% per item, 50% headroom, 1g / 15% minimum, 5 days to sell)? | Owner to review against real scans. See the [strategy README](../web/src/core/recommend/strategies/flipping/README.md). |
 | Q9 | L | Is it OK to load item icons/tooltips from a third party (e.g. Wowhead)? | It's still client-side, but it sends requests to that third party. Default: no. |
 
@@ -51,5 +50,6 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | R7 (Q11) | UI framework? | React + TS + Vite, plain CSS, chosen for AI-assisted development; function over form | [ADR-0005](decisions/0005-web-stack.md) |
 | R9 | Forever's addon platform | Interface 16001, `_forever_` folder, Lua 5.1, `C_Container`/`C_Item`, bank tabs; realm can be empty | [addon.md](addon.md#platform-facts-wow-forever) |
 | R10 | Which price addon? | **Auctionator** (not Auctioneer) | [ADR-0007](decisions/0007-auctionator-price-source.md) |
+| R12 (Q17) | May the addon read Auctionator's internals (Full Scan event, price history)? | Yes: accepted by the owner. Every access is checked, so a change in Auctionator means missing data, not errors | [ADR-0009](decisions/0009-auctionator-scan-and-history.md) |
 | R11 | First real strategy? | **Flipping**: buy below market value, relist; with budget, reserve and headroom. Plus vendor flip | [recommendation-engine.md](recommendation-engine.md#strategies) |
 | R8 | Store data locally? | Yes: keep every uploaded file, with a Local data page to view, download, export and clear | [ADR-0006](decisions/0006-local-data-library.md) |

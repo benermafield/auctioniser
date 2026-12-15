@@ -1,6 +1,6 @@
 # ADR-0009: Read Auctionator's Full Scan and price history (beyond API v1)
 
-- **Status:** Proposed (built on, awaiting the owner's confirmation)
+- **Status:** Accepted
 - **Date:** 2026-12-15
 - **Amends:** [ADR-0007](0007-auctionator-price-source.md), which allowed only `Auctionator.API.v1`
 
