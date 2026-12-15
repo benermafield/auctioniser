@@ -13,7 +13,7 @@ It has two parts that live in this one repo:
 
 ## Current status
 
-**Phase 3: recommendations.** The site imports export files, stores them locally, merges characters, and shows items, stored files and recommendations. The first strategies are **flipping** and vendor flip. The addon (v0.4.2) collects bags, bank, mail, own auctions, Auctionator prices and price history, and every listing from Auctionator's Full Scan. It also has a simple in-game recommendations panel (`/aucz`) running Lua ports of the strategies, with one-click buying. Settings are tuned on the site and pasted in ([ADR-0010](docs/decisions/0010-in-game-recommendations.md)). It's tested in a simulated client but **not yet in the real game**. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+**Phase 3: recommendations.** The site imports export files, stores them locally, merges characters, and shows items, stored files and recommendations. The first strategies are **flipping** and vendor flip. The addon (v0.4.3) collects bags, bank, mail, own auctions, Auctionator prices and price history, and every listing from Auctionator's Full Scan. It also has a simple in-game recommendations panel (`/aucz`) running Lua ports of the strategies, with one-click buying. Settings are tuned on the site and pasted in ([ADR-0010](docs/decisions/0010-in-game-recommendations.md)). It's tested in a simulated client but **not yet in the real game**. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
 
 ## Documentation map
 

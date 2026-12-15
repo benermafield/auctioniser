@@ -1,6 +1,6 @@
 # The Auctioniser addon
 
-> Status: **v0.4.2 written, not yet fully tested in the real game.** It passes the simulated-client tests in `addon/tests/`. Items marked *unverified* below still need checking in game (see the [in-game checklist](#in-game-test-checklist)).
+> Status: **v0.4.3 written, not yet fully tested in the real game.** It passes the simulated-client tests in `addon/tests/`. Items marked *unverified* below still need checking in game (see the [in-game checklist](#in-game-test-checklist)).
 
 ## Purpose
 
@@ -156,6 +156,7 @@ See [recommendation-engine.md](recommendation-engine.md#in-game-port-and-parity)
 - `addon/tests/wowmock.lua` is a small fake WoW client: game APIs, events, timers, bags, bank, mail, AH, Auctionator (with its argument type checks). It loads the addon files listed in the TOC into a fresh environment for each scenario.
 - `addon/tests/run.lua` holds the scenarios: a full session (including a Full Scan) plus an alt's session, the neutral auction house, capped price ladders, a big scan spread over frames, a failed scan reported in chat and retried with `/aucz rescan`, an unreadable scan, a summary-mode scan and `/aucz replicate`, pruning, legacy APIs, no Auctionator + slash commands, Auctionator without the by-link functions, removing old Auctioneer data, a newer-schema file.
 - The mock's Auctionator also has the internals we use: EventBus, `FullScan.Events.ScanComplete` (`g.fullScan(auctions)` fires it), `Database:GetPriceHistory`, `Utilities.DBKeyFromLink`, `Constants.SCAN_DAY_0`, `AH.Queue` and `AH.GetItemKeyInfo`.
+- **Events:** like the real client, registering an event the client doesn't have is an error. The modern (Forever) client lacks the classic auction events, and the legacy client lacks the modern ones. `ns.On` skips events the client doesn't know.
 - **UI widgets** are simulated too: `CreateFrame` returns widgets that allow only the methods the real client has for that widget type, and only known templates. A typo in UI code fails the tests. Layout isn't simulated.
 - **Purchases:** the mock's `C_AuctionHouse` has searches, commodity locks, purchases and `PlaceBid`. Purchases outside a click (`g.click(button)`) are recorded as blocked actions, and the tests fail on them.
 - `addon/tests/parity.lua`: runs the Lua strategies on every case in `fixtures/strategy-parity.lua` and checks they match the site's results. It also checks the parameter specs and the settings-string decoding.

@@ -201,12 +201,24 @@ function M.newGame(opts)
   env.C_Timer = { After = function(seconds, fn) table.insert(g.timers, { due = g.now + (seconds or 0), fn = fn }) end }
   g.widgets = {}
   local KINDS = { Frame = true, Button = true, Slider = true, EditBox = true, GameTooltip = true }
+  -- Events each kind of client lacks: Forever (modern) has no classic auction events, and the
+  -- legacy client has none of the modern auction house's.
+  local UNKNOWN_EVENTS = {
+    modern = { AUCTION_OWNED_LIST_UPDATE = true },
+    legacy = { OWNED_AUCTIONS_UPDATED = true, COMMODITY_SEARCH_RESULTS_UPDATED = true, ITEM_SEARCH_RESULTS_UPDATED = true,
+      COMMODITY_PRICE_UPDATED = true, COMMODITY_PRICE_UNAVAILABLE = true, COMMODITY_PURCHASE_SUCCEEDED = true,
+      COMMODITY_PURCHASE_FAILED = true, AUCTION_HOUSE_PURCHASE_COMPLETED = true },
+  }
   env.CreateFrame = function(kind, name, parent, template)
     assert(KINDS[kind], "CreateFrame: unsupported frame type " .. tostring(kind))
     local f = newWidget(g, kind, name, parent, template)
     f.g = g
     -- Event frames: dispatched by g.fire.
     rawset(f, "RegisterEvent", function(self, e)
+      -- Like the real client, events it doesn't have are an error.
+      if UNKNOWN_EVENTS[opts.api or "modern"][e] then
+        error('Frame:RegisterEvent(): Attempt to register unknown event "' .. e .. '"', 2)
+      end
       events[e] = events[e] or {}
       table.insert(events[e], self)
     end)

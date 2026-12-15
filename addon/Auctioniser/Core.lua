@@ -37,12 +37,21 @@ end
 local frame = CreateFrame("Frame")
 local handlers = {}
 
+-- The addon is written for both modern and older clients, so some events don't exist on a
+-- given client. Registering one of those is an error in the game, so it's skipped instead
+-- (returns false): its handler simply never runs.
+local unknown = {}
 function ns.On(event, fn)
+  if unknown[event] then return false end
   if not handlers[event] then
+    if not pcall(frame.RegisterEvent, frame, event) then
+      unknown[event] = true
+      return false
+    end
     handlers[event] = {}
-    frame:RegisterEvent(event)
   end
   table.insert(handlers[event], fn)
+  return true
 end
 
 frame:SetScript("OnEvent", function(_, event, ...)
