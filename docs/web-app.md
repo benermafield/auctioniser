@@ -1,86 +1,120 @@
 # The Auctioniser website
 
-> Status: **planning**. Stack choices are *proposed* ([ADR-0005](decisions/0005-web-stack.md)).
+> Status: **planning → Phase 1**. Stack: [ADR-0005](decisions/0005-web-stack.md). Local data: [ADR-0006](decisions/0006-local-data-library.md).
 
 ## Constraints
 
 - Static files only, served by GitHub Pages. No server code, no API of our own ([ADR-0001](decisions/0001-client-side-static-site.md)).
-- The user's file is read in the browser with the File API and never uploaded anywhere.
-- It must work on a page refresh at any URL. Pages has no rewrites, so use hash routing (`#/items`) or a single-page layout.
+- Files are read in the browser with the File API and stored only in the browser.
+- It must work on a page refresh at any URL. Pages has no rewrites, so use hash routing (`#/items`).
+- **Desktop only.** No mobile layouts or touch work.
+- **Function over form.** Native HTML elements, one small stylesheet, readable tables. No component or CSS framework.
 
-## Proposed stack
+## Stack
 
-| Concern | Choice | Why |
-|---|---|---|
-| Language | TypeScript (strict) | Typed domain model and strategy interface |
-| Build | Vite | Simple static builds, fast dev server, easy `base` path for Pages |
-| UI framework | React (*proposed*. Svelte or Preact are fine alternatives) | Familiar, big ecosystem (tables, forms). Swappable because core is UI-free |
-| Tests | Vitest | Same config as Vite. Runs core tests in Node against fixtures |
-| Storage | `localStorage` for small prefs, IndexedDB for the last snapshot | No server, persists between visits |
-| Lint/format | ESLint + Prettier | Standard |
+| Concern | Choice |
+|---|---|
+| Language | TypeScript (strict) |
+| Build / dev server | Vite |
+| UI | React (function components + hooks) |
+| Styling | Plain CSS, one stylesheet. Native form controls |
+| Routing | Small hash router (hand-rolled, or a tiny library if needed) |
+| Tests | Vitest (core tested in Node against `fixtures/`) |
+| Storage | IndexedDB for the import library, `localStorage` for prefs |
+| Lint / format | ESLint + Prettier |
 
 ## Pages (v1)
 
 | Route | Purpose |
 |---|---|
-| `#/` Home / Import | What this is, **download the addon**, step-by-step instructions, file drop zone. If a snapshot is saved, offer "continue with last upload". |
-| `#/items` Items | Every item across locations: name (quality colour), count, location(s), vendor price, market value, last-seen data, status (candidate / excluded + reason). Search, sort, filter. **Blacklist toggle per row.** |
-| `#/recommendations` Recommendations | **Strategy picker** + auto-generated **settings form**. Results table: item, action, stacks × size, bid/buyout, duration, expected net, confidence, reasons. Totals at the top. Blacklist toggle here too. |
-| `#/settings` Settings | Manage the blacklist (list, remove, clear), export/import prefs as JSON, clear stored data. |
+| `#/` Home / Import | What this is, **download the addon**, step-by-step instructions, "where is my file?" help, file drop zone (several files allowed). |
+| `#/items` Items | Every item for the selected character, or all characters: name (quality colour), count per location and per character, vendor price, market value, status (candidate / excluded + reason). Search, sort, filter. **Blacklist toggle per row.** |
+| `#/recommendations` Recommendations | Character selector, **strategy picker**, auto-generated **settings form**. Results table: item, action, stacks × size, bid/buyout, duration, expected net, confidence, reasons. Totals at the top. Blacklist toggle per row. |
+| `#/data` Local data | The **import library** (see below): stored files, their details, download/export/delete/clear. |
+| `#/settings` Settings | Blacklist management, export/import prefs. |
 
-Items and recommendations may end up as one combined view with tabs. Decide during UI work. Both views read the same app state.
+## Local data (import library)
 
-## App state
-
-One store (e.g. React context + reducer, or a small store library) holds:
+Every uploaded file is kept as an *import record* in IndexedDB ([ADR-0006](decisions/0006-local-data-library.md)):
 
 ```ts
-interface AppState {
-  snapshot: Snapshot | null;                // normalised model from the last import
-  importWarnings: Warning[];                // stale bank data, missing Auctioneer data, …
-  activeCharacter: CharacterRef | 'all';
-  prefs: UserPrefs;                         // persisted
-}
-
-interface UserPrefs {
-  blacklist: BlacklistEntry[];              // { itemKey, scope: 'all' | CharacterRef, addedAt, note? }
-  strategyId: string;
-  strategyParams: Record<string, Record<string, unknown>>;  // per strategy id
-  prefsVersion: number;                     // prefs have their own migrations too
+interface ImportRecord {
+  id: string;                    // random UUID
+  fileName: string;
+  sizeBytes: number;
+  importedAt: number;            // when uploaded (Unix seconds)
+  rawText: string;               // the original file, byte-for-byte as text
+  summary: {                     // read at upload time, for listing without re-parsing
+    schemaVersion: number;
+    addonVersion: string;
+    exportedAt: number;
+    characters: { key: string; name: string; realm: string; updatedAt: number }[];
+    itemCount: number;
+    marketServerKeys: string[];
+  };
 }
 ```
 
-Derived data (candidates, exclusions, recommendations) is **computed** from `snapshot + prefs` through the core pipeline and memoised. It's never stored. Changing a setting or toggling a blacklist entry re-runs the pipeline.
+The **Local data** page shows:
+
+- A table of import records: file name, size, uploaded, exported, addon/schema version, characters, and **status**: *in use* (contributes the newest data for at least one character/location), *superseded* (everything in it is older than another file), or *error* (no longer parses, with the reason).
+- Per record: **view details** (characters and per-location freshness, item and price counts), **download original** (exactly as uploaded), **delete**.
+- Library-wide: **export everything** (one JSON backup with all records + prefs), **import backup**, **clear superseded files**, **clear all data** (with confirmation; option to keep prefs).
+- Total storage used, from `navigator.storage.estimate()`.
+
+## Multiple characters
+
+- The merged dataset holds every character from every stored file. Merge rules are in ADR-0006.
+- A **character selector** (in the header) picks the active character for Items and Recommendations. "All characters" is also available for Items.
+- Recommendations are made **for the active character** (the one who'll be at the AH), but strategies see account-wide holdings: e.g. "you also have 200 on Bankalt", or "stack with the 15 on your alt before posting". See [recommendation-engine.md](recommendation-engine.md#multiple-characters).
+- Stale data is shown, not hidden: each character/location shows how old its data is.
+
+## App state
+
+```ts
+interface AppState {
+  library: ImportRecord[];                  // persisted (IndexedDB)
+  prefs: UserPrefs;                         // persisted (localStorage)
+  activeCharacter: CharacterKey | 'all';    // persisted in prefs
+}
+
+interface UserPrefs {
+  prefsVersion: number;                     // prefs have their own migrations
+  blacklist: BlacklistEntry[];              // { itemKey, scope: 'all' | CharacterKey, addedAt, note? }
+  activeCharacter: CharacterKey | 'all' | null;
+  strategyId: string;
+  strategyParams: Record<string, Record<string, unknown>>;  // per strategy id
+}
+```
+
+Derived data (parsed snapshots, merged dataset, candidates, exclusions, recommendations) is **computed** from `library + prefs` through the core pipeline and memoised. It's never persisted. Parsing is memoised per import record, so changing a setting doesn't re-parse files.
 
 ## Blacklist
 
-- Keyed by `itemKey`. Default scope is all characters. Per-character scope is supported in the data model, and the UI for it may come later.
-- Stored locally. Exportable and importable as JSON, so users can back it up or move it between browsers.
-- Implemented as a **filter** in `core/filters`. Blacklisted items show up in the Items view as "excluded: blacklisted" and never reach a strategy.
-- Later: other per-item rules (minimum price, always keep N) as more filters, in the same UI area.
+- Keyed by `itemKey`. Default scope is all characters. Per-character scope is supported in the data model.
+- Stored in prefs. Included in exports and backups.
+- Implemented as a **filter** in `core/filters`. Blacklisted items show as "excluded: blacklisted" and never reach a strategy.
+- Later: other per-item rules (minimum price, always keep N) as more filters.
 
 ## Import UX
 
-1. Drop or select the file. Accept `.lua`, and be tolerant of anything else that parses.
-2. Parse → migrate → validate → normalise, showing clear errors:
-   - "This doesn't look like an Auctioniser file" (no `AuctioniserDB`)
-   - "Made by a newer addon version, please refresh" / "Made by an old addon, please update"
+1. Drop or select one or more files. Accept `.lua`, and be tolerant of anything else that parses.
+2. For each file: parse → migrate → validate → summarise → store. Show clear messages:
+   - "This doesn't look like an Auctioniser file" (no `AuctioniserDB`) → not stored
+   - "Made by a newer addon version, please refresh" / "Made by an old addon, please update" → not stored
+   - "Identical to a file you already uploaded" (same content hash) → not stored again
    - Warnings, not errors: no Auctioneer data, bank never opened, data older than N days
-3. Several characters in the file → character switcher (default: most recently updated).
-4. Save the snapshot to IndexedDB so a refresh doesn't need a re-upload.
-
-Include a "Where is my file?" helper with the path pattern for Windows and macOS.
+3. After importing, go to Items for the most recently updated character.
 
 ## Build and deploy
 
 - `.github/workflows/deploy.yml` on push to `main`:
-  1. Install, lint, test (`web/`).
-  2. Build the site with Vite (`base: '/auctioniser/'`).
-  3. Zip `addon/Auctioniser/` into `dist/downloads/Auctioniser-<version>.zip` (version read from the `.toc`) and write `dist/downloads/latest.json` (`{ version, file }`). The site reads this to show the download button.
-  4. Deploy `dist/` with the official Pages actions (`actions/upload-pages-artifact`, `actions/deploy-pages`).
-- Repo settings: Pages source = "GitHub Actions". The repo is public, so Pages is available on the free plan.
+  1. Install, lint, test, build `web/` (Vite `base: '/auctioniser/'`).
+  2. Zip `addon/Auctioniser/` into `dist/downloads/Auctioniser-<version>.zip` (version from the `.toc`) and write `dist/downloads/latest.json` (`{ version, file }`), which the site reads for the download button. *Until the addon exists, this step is skipped.*
+  3. Deploy `dist/` with `actions/upload-pages-artifact` + `actions/deploy-pages`.
+- Repo settings: Pages source = "GitHub Actions" (done). Default branch = `main`.
 - Pull requests: lint + test + build only, no deploy.
 
 ## Item display
 
-v1 shows item names in quality colours with no icons, so it makes no external requests. Icons and tooltips from a third party (e.g. Wowhead) are an open question, because they send requests to that third party.
+Item names in quality colours, no icons, so no external requests. Icons and tooltips from a third party (e.g. Wowhead) are an open question.

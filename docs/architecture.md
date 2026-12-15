@@ -1,6 +1,6 @@
 # Architecture
 
-> Status: **draft**. The structure is settled in principle. Tech choices marked *proposed* are still open (see [open-questions.md](open-questions.md)).
+> Status: **draft**. The structure is settled in principle. Stack: [ADR-0005](decisions/0005-web-stack.md). Local data and merging: [ADR-0006](decisions/0006-local-data-library.md).
 
 ## System overview
 
@@ -11,13 +11,13 @@
  │    market values, scan data               │        │                                               │
  │           │ (Lua API calls)               │        │  Import ─► Migrate ─► Normalise ─► Filter ─►  │
  │           ▼                               │  file  │  Recommend ─► Present                         │
- │  Auctioniser addon (ours)                 │ upload │      ▲            ▲             ▲             │
- │    collects inventory + item info +       │ ─────► │      │            │             │             │
+ │  Auctioniser addon (ours)                 │ upload │  (each stored file) ─► Merge ─► …            │
+ │    collects inventory + item info +       │ ─────► │      ▲            ▲             ▲             │
  │    market data → AuctioniserDB table      │        │  schema/      filters      strategies         │
  │           │                               │        │  migrations   (blacklist…)  (pluggable)       │
  │           ▼  (on logout or /reload)       │        │                                               │
- │  WTF/.../SavedVariables/Auctioniser.lua   │        │  Local persistence: blacklist, settings,      │
- └───────────────────────────────────────────┘        │  last snapshot (localStorage / IndexedDB)     │
+ │  WTF/.../SavedVariables/Auctioniser.lua   │        │  Local library: every uploaded file (IndexedDB)│
+ └───────────────────────────────────────────┘        │  + prefs: blacklist, strategy (localStorage)  │
                                                       └───────────────────────────────────────────────┘
 ```
 
@@ -37,7 +37,7 @@ The **export file** is the only contract between the two halves. It is specified
 │   └── Auctioniser/           # exactly what goes into Interface/AddOns/Auctioniser
 │       ├── Auctioniser.toc
 │       └── *.lua
-├── web/                       # the site (proposed: TypeScript + Vite)
+├── web/                       # the site (TypeScript + Vite + React)
 │   ├── src/
 │   │   ├── core/              # pure logic, NO UI imports (see below)
 │   │   └── ui/                # components, pages, app state
@@ -55,16 +55,19 @@ web/src/core/
 ├── schema/        Raw export types for each schemaVersion; validation; migrations vN → vN+1.
 ├── model/         Normalised domain model used by everything downstream (Snapshot, Character,
 │                  Item, ItemStack, MarketData, …). Independent of the raw file layout.
+├── merge/         Combines the Snapshots of all stored files into one Dataset: newest data per
+│                  character and location wins, with provenance (ADR-0006).
 ├── pricing/       Shared AH maths: deposit, AH cut, undercut helpers, money formatting.
 ├── filters/       Composable filters that decide which items are candidates (blacklist,
 │                  soulbound, min value, …).
 ├── recommend/     Engine, strategy registry, and strategies/ (one folder per strategy).
-└── persistence/   Typed storage for user prefs (blacklist, chosen strategy, params) and the
-                   last imported snapshot. Behind an interface so the backend can change.
+└── persistence/   Typed storage: the import library (original files + metadata, IndexedDB) and
+                   user prefs (blacklist, strategy, params). Behind interfaces so tests can use
+                   in-memory versions.
 
 web/src/ui/
-├── app state      Holds the snapshot, user prefs, chosen strategy; runs the pipeline.
-├── pages/         Import, Items, Recommendations, Settings, …
+├── app state      Holds the import library, user prefs, chosen strategy; runs the pipeline.
+├── pages/         Import, Items, Recommendations, Local data, Settings, …
 └── components/    Tables, item cells, money display, strategy picker, auto-generated
                    param forms, …
 ```
@@ -77,16 +80,17 @@ web/src/ui/
 
 ## The processing pipeline
 
-Every upload, and every settings change, runs the same pure pipeline:
+Every upload, deletion, and settings change re-runs the same pure pipeline over **all stored files**:
 
 | Stage | Input → Output | Lives in | Extension point |
 |---|---|---|---|
 | **Import** | `File` → raw JS object | `core/import` | New input formats (e.g. paste a string) |
 | **Migrate** | raw (any version) → raw (latest version) | `core/schema` | One migration per version bump |
-| **Normalise** | raw latest → `Snapshot` | `core/model` | New data in the format → new model fields |
-| **Filter** | `Snapshot` + prefs → candidate items + excluded items (with reasons) | `core/filters` | Add a `Filter` |
+| **Normalise** | raw latest → `Snapshot` (one per file) | `core/model` | New data in the format → new model fields |
+| **Merge** | `Snapshot[]` → `Dataset` (all characters, newest data wins, with provenance) | `core/merge` | New merge rules for new data types |
+| **Filter** | `Dataset` + prefs → candidate items + excluded items (with reasons) | `core/filters` | Add a `Filter` |
 | **Recommend** | candidates + strategy + params → `Recommendation[]` | `core/recommend` | Add a `Strategy` |
-| **Present** | snapshot + recommendations → views | `ui/` | Add a page/view/column |
+| **Present** | dataset + recommendations → views | `ui/` | Add a page/view/column |
 
 Rules:
 - Each stage is a **pure function** of its inputs. No hidden state, so the result is reproducible and testable.
@@ -116,5 +120,8 @@ See [web-app.md](web-app.md#build-and-deploy) for details.
 - **Money** is always an integer number of **copper** in code. Format it as g/s/c only in the UI.
 - **Item identity.** Items are keyed by an `itemKey` string, not a bare item ID, because random-suffix items ("…of the Bear") with the same ID are different on the AH. See [export-format.md](export-format.md#item-identity).
 - **Time** is stored as Unix seconds (what the game's `time()` gives).
+- **Multiple characters.** The dataset holds every character the user has uploaded, across WoW accounts. Views and recommendations work on one character at a time by default, but can see what the others hold.
+- **Market data is per realm/AH.** Prices from different realms are never mixed.
+- **Desktop only.** No mobile layouts.
 - **Privacy.** No analytics or third-party requests by default. Any external call (e.g. icons from a CDN) is an explicit decision (see open questions).
 - **Versioning.** The addon version, the export `schemaVersion` and the site version are separate. Only `schemaVersion` is part of the contract.

@@ -18,6 +18,8 @@ Playing the Auction House well in *World of Warcraft: Forever* takes a lot of wo
 - **Running our own price database or scraping.** Market data comes from the player's own Auctioneer scans.
 - **Live sync with the game.** It's a snapshot: export, upload, act.
 - **Accounts, cloud storage, sharing between users.**
+- **Mobile.** Desktop only.
+- **Visual polish.** Function over form: plain, clear, practical UI.
 
 ## Core user flow (v1)
 
@@ -34,6 +36,8 @@ Playing the Auction House well in *World of Warcraft: Forever* takes a lot of wo
                     │  • Choose a recommendation strategy and tweak its settings        │
                     │  • See recommendations: action, quantity, price, duration, profit │
                     │  • Blacklist items you never want to sell (remembered locally)    │
+                    │  • Uploads are kept locally: all characters, across WoW accounts; │
+                    │    view, download, export or clear them on the Local data page    │
                     └──────────────────────────────────────────────────────────────────┘
                                                                            ↓
                                               6. Go back in game and post the auctions

@@ -81,21 +81,26 @@ AuctioniserDB = {
     },
   },
 
-  -- Market data, by source. Only "auctioneer" exists in v1.
+  -- Market data, by source, then by AH ("serverKey", e.g. "Realm-Alliance"; exact form
+  -- follows how Auctioneer scopes its data, TBC). Only "auctioneer" exists in v1.
+  -- An export only refreshes the AH the current character is on; data for other AHs
+  -- from earlier sessions is kept.
   market = {
     auctioneer = {
-      addonVersion = "…",
-      lastScanAt   = 1765790000,       -- if Auctioneer exposes it
-      prices = {
-        ["2589"] = {
-          marketValue = 210,           -- copper per unit, Auctioneer's market price
-          seenCount   = 340,           -- how often seen, if available (confidence signal)
-          stats = {                    -- per Auctioneer stat module, raw values (TBC)
-            ["Stat-Simple"]    = { … },
-            ["Stat-Histogram"] = { … },
-          },
-          current = {                  -- from the most recent scan, if available
-            minBuyout = 180, numAuctions = 12, quantity = 240,
+      ["Realm-Alliance"] = {
+        addonVersion = "…",
+        lastScanAt   = 1765790000,       -- if Auctioneer exposes it
+        prices = {
+          ["2589"] = {
+            marketValue = 210,           -- copper per unit, Auctioneer's market price
+            seenCount   = 340,           -- how often seen, if available (confidence signal)
+            stats = {                    -- per Auctioneer stat module, raw values (TBC)
+              ["Stat-Simple"]    = { … },
+              ["Stat-Histogram"] = { … },
+            },
+            current = {                  -- from the most recent scan, if available
+              minBuyout = 180, numAuctions = 12, quantity = 240,
+            },
           },
         },
       },
@@ -113,7 +118,8 @@ TBC = to be confirmed once we've looked at the actual Forever client and the Auc
 | `bound` | Soulbound items can't be auctioned. The site excludes them with reason "soulbound". |
 | `locations.*.updatedAt` | Lets the site warn about stale bank/mail data. |
 | `items[*].vendorPrice` | Needed for vendor-vs-auction decisions and for deposit calculation. |
-| `market.auctioneer.prices` | The addon exports prices for every itemKey the player owns (all characters). Later it may add a configurable watch-list. |
+| `market.auctioneer[serverKey].prices` | The addon exports prices for every itemKey known across all characters in the file, for the AH the current character is on. Later it may add a configurable watch-list. |
+| `characters` | Every character on the account that has run the addon. The site also merges characters across several uploaded files (several WoW accounts): see [ADR-0006](decisions/0006-local-data-library.md). |
 | `stats` | Raw per-module output, so strategies can use richer data without an addon change. The exact shape depends on Auctioneer and is to be confirmed. |
 
 ## Versioning and migrations

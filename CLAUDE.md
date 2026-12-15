@@ -9,7 +9,7 @@ Guidance for Claude (and humans) working in this repository. Read this first, th
 It has two parts that live in this one repo:
 
 1. **The Auctioniser addon** (Lua, runs inside the game). It collects the player's items plus market data from the existing **Auctioneer** addon, and writes it all to a file in our own format.
-2. **The Auctioniser website** (static, client-side only, hosted on GitHub Pages). The player uploads that file. The site shows their items, recommends what to auction and how, and lets them blacklist items they never want to sell. The addon is also downloaded from this site.
+2. **The Auctioniser website** (static, client-side only, hosted on GitHub Pages). The player uploads that file. The site keeps uploads locally and merges every character the player has uploaded. It shows their items, recommends what to auction and how, and lets them blacklist items they never want to sell. The addon is also downloaded from this site.
 
 ## Current status
 
@@ -35,6 +35,8 @@ It has two parts that live in this one repo:
 - **No backend.** The site is static files on GitHub Pages. All processing happens in the user's browser. The user's data never leaves their machine. ([ADR-0001](docs/decisions/0001-client-side-static-site.md))
 - **One repo for addon + site.** ([ADR-0002](docs/decisions/0002-monorepo-addon-and-site.md))
 - **Recommendation strategies are pluggable.** New ways of recommending are added as new strategies behind a common interface, never by special-casing the UI or the pipeline. ([ADR-0004](docs/decisions/0004-pluggable-recommendation-strategies.md))
+- **Uploaded files are kept locally and merged.** Original files go in IndexedDB. The working dataset is always re-derived from them, never stored. ([ADR-0006](docs/decisions/0006-local-data-library.md))
+- **Desktop only, function over form.** React + TypeScript + Vite, plain CSS, minimal dependencies. ([ADR-0005](docs/decisions/0005-web-stack.md))
 - **The export format is versioned.** Every file carries a `schemaVersion`. The site must keep reading older versions through migrations. ([docs/export-format.md](docs/export-format.md))
 - **WoW addons cannot write arbitrary files or make network requests.** Their only output is *SavedVariables*, which the game writes to disk on logout or `/reload`. Design around that. ([ADR-0003](docs/decisions/0003-export-via-savedvariables.md))
 

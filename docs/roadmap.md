@@ -5,8 +5,9 @@ Phases are ordered by dependency. Items inside a phase can be done in parallel. 
 ## Phase 0: Planning ✅ (in progress)
 
 - [x] Repo docs structure, `CLAUDE.md`, architecture, initial ADRs
+- [x] Web stack chosen ([ADR-0005](decisions/0005-web-stack.md)). Local data library and multi-character design ([ADR-0006](decisions/0006-local-data-library.md))
 - [ ] Owner reviews docs and answers the high-priority [open questions](open-questions.md)
-- [ ] Accept or adjust the proposed ADRs (0003, 0005)
+- [ ] Accept or adjust ADR-0003 (export via SavedVariables)
 
 ## Phase 1: Walking skeleton (site)
 
@@ -17,7 +18,10 @@ Goal: upload a hand-written fixture and see a table of items on the live Pages s
 - [ ] `core/import`: Lua SavedVariables parser (subset) + tests
 - [ ] `core/schema`: v1 types, validation, migration framework (even with one version)
 - [ ] `core/model`: normalisation to `Snapshot`
-- [ ] UI: import page + basic items table
+- [ ] `core/merge`: merge Snapshots into a `Dataset` (newest per character/location, provenance)
+- [ ] `core/persistence`: import library in IndexedDB
+- [ ] UI: import page (several files), character selector, basic items table
+- [ ] UI: Local data page: list, details, download original, delete, clear all
 - [ ] CI: lint/test/build on PRs. Deploy to Pages on `main`
 - [ ] Fill in the **Commands** section of `CLAUDE.md`
 
@@ -44,12 +48,13 @@ Goal: a real exported file from the game loads on the site.
 ## Phase 4: Blacklist and persistence
 
 - [ ] `core/filters`: filter framework, soulbound filter, blacklist filter
-- [ ] `core/persistence`: prefs in localStorage (versioned), snapshot in IndexedDB
-- [ ] UI: blacklist toggles in Items and Recommendations, Settings page, export/import prefs
+- [ ] `core/persistence`: prefs in localStorage (versioned)
+- [ ] UI: blacklist toggles in Items and Recommendations, Settings page
+- [ ] Local data: export everything / import backup (files + prefs), clear superseded files
 
 ## Later / ideas backlog
 
-- Multi-character view (all characters' items together)
+- Cross-character advice: transfers to the posting character, account-wide posting plans
 - Strategy compare mode. Strategy composition (selector + pricer)
 - Real, considered strategies (needs a strategy-thinking session)
 - Per-item rules: min price, always keep N, preferred stack size

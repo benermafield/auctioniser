@@ -13,7 +13,7 @@ We don't yet know the best way to recommend auctions, and there probably isn't o
 ## Where it sits in the pipeline
 
 ```
-Snapshot ─► Filters (blacklist, soulbound, …) ─► candidates ─► Strategy.recommend(input, params) ─► Recommendation[]
+Dataset ─► Filters (blacklist, soulbound, …) ─► candidates ─► Strategy.recommend(input, params) ─► Recommendation[]
                          └─► excluded (with reasons) ──────────────────────────────────────────────► shown in UI
 ```
 
@@ -51,9 +51,14 @@ interface Reason {
 }
 
 interface StrategyInput {
-  snapshot: Readonly<Snapshot>;               // whole normalised model, read-only
-  candidates: ReadonlyArray<CandidateItem>;   // after filters; aggregated per itemKey with stacks
-  context: { now: number; character: CharacterRef };
+  dataset: Readonly<Dataset>;                 // merged model: all characters, read-only
+  /** Items the active character holds that passed filters, aggregated per itemKey with stacks. */
+  candidates: ReadonlyArray<CandidateItem>;
+  /** Per itemKey: what every character holds, by location. Lets strategies use alts' bags/banks. */
+  holdings: ReadonlyMap<ItemKey, ReadonlyArray<Holding>>;
+  /** Market data for the AH the active character uses (never mixed across realms). */
+  market: Readonly<MarketView>;
+  context: { now: number; character: CharacterKey };
 }
 
 interface RecommendationStrategy<P extends Record<string, unknown> = Record<string, unknown>> {
@@ -83,6 +88,16 @@ type ParamDef<T> =
 4. **Always explain.** At least one `Reason` per recommendation. Flag low confidence (stale scan, little data) as a warning reason rather than hiding it.
 5. **Degrade gracefully.** If an item has no market data, return `keep` with a reason, or skip it. Don't invent a price.
 6. **Tested against fixtures.** Each strategy has tests built from `fixtures/` snapshots.
+
+## Multiple characters
+
+The dataset may hold many characters ([ADR-0006](decisions/0006-local-data-library.md)). Recommendations are made **for the active character**, the one standing at the AH, but strategies can see everything:
+
+- `holdings` shows how many of each item every character holds, and where (bags, bank, mail, auctions). Data age is included, so strategies can discount stale data.
+- That allows advice like "post 3 stacks, not 1: your bank alt holds 60 more" or "you already have 5 of these listed on another character: hold".
+- Possible later actions: `'transfer'` (mail to the poster character), or an "account-wide" view that plans posting across characters.
+
+Strategies that ignore `holdings` still work: it's extra information, not a requirement.
 
 ## Registry
 
