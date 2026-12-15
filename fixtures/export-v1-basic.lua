@@ -181,41 +181,27 @@ AuctioniserDB = {
 		},
 	},
 	["market"] = {
-		["auctioneer"] = {
+		["auctionator"] = {
 			["Stonemere-Alliance"] = {
 				["addonVersion"] = "fixture",
-				["lastScanAt"] = 1765790000,
+				["collectedAt"] = 1765799000,
 				["prices"] = {
 					["2589"] = {
-						["marketValue"] = 210,
-						["seenCount"] = 340,
-						["current"] = {
-							["minBuyout"] = 180,
-							["numAuctions"] = 12,
-							["quantity"] = 240,
-						},
+						["minBuyout"] = 180,
+						["ageDays"] = 0,
 					},
 					["14047"] = {
-						["marketValue"] = 1850,
-						["seenCount"] = 1210,
-						["current"] = {
-							["minBuyout"] = 1795,
-							["numAuctions"] = 40,
-							["quantity"] = 800,
-						},
+						["minBuyout"] = 1795,
+						["ageDays"] = 1,
 					},
 					["8846"] = {
-						["marketValue"] = 1520,
-						["seenCount"] = 95,
+						["minBuyout"] = 1520,
+						["ageDays"] = 6,
 					},
 					["15215:1027"] = {
-						["marketValue"] = 145000,
-						["seenCount"] = 4,
-						["current"] = {
-							["minBuyout"] = 139900,
-							["numAuctions"] = 1,
-							["quantity"] = 1,
-						},
+						["minBuyout"] = 139900,
+						["ageDays"] = 3,
+						["exact"] = false,
 					},
 				},
 			},

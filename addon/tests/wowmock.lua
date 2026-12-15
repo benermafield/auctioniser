@@ -17,6 +17,13 @@ local function keyOf(query)
 end
 M.keyOf = keyOf
 
+function M.tocVersion()
+  for line in io.lines(ADDON_DIR .. "Auctioniser.toc") do
+    local v = line:match("^## Version:%s*(%S+)")
+    if v then return v end
+  end
+end
+
 function M.link(itemID, name, quality, suffix)
   local colours = { [0] = "9d9d9d", [1] = "ffffff", [2] = "1eff00", [3] = "0070dd", [4] = "a335ee" }
   return string.format("|cff%s|Hitem:%d::::::%s:::::::|h[%s]|h|r", colours[quality or 1], itemID, suffix and tostring(suffix) or "", name)
@@ -29,7 +36,8 @@ end
 ---   bags = { [bagID] = { size = n, [slot] = { itemID, count, link, bound } } }
 ---   mail = { { { link, itemID, count }, ... }, ... }
 ---   owned = { { link, itemID, count, bid, buyout, timeLeft, status } }
----   prices = { [itemKey] = { price, seen } }  -- Auctioneer; nil = not installed
+---   prices = { [itemKey] = { price, ageDays, exact } }  -- Auctionator; nil = not installed
+---   auctionatorIdOnly = true   -- simulate an Auctionator without the ...ByItemLink functions
 ---   api = "modern" | "legacy"
 ---   savedDB = previous AuctioniserDB (as if loaded from disk)
 ---   now = start time
@@ -50,8 +58,8 @@ function M.newGame(opts)
   env.SlashCmdList = {}
   env.C_AddOns = {
     GetAddOnMetadata = function(addon, field)
-      if addon == "Auctioniser" and field == "Version" then return "0.1.0" end
-      if addon == "Auc-Advanced" and field == "Version" then return "4.0.0" end
+      if addon == "Auctioniser" and field == "Version" then return M.tocVersion() end
+      if addon == "Auctionator" and field == "Version" then return "10.0.0" end
     end,
   }
   env.C_Timer = { After = function(_, fn) table.insert(g.timers, fn) end }
@@ -156,19 +164,46 @@ function M.newGame(opts)
   env.GetInboxItemLink = function(i, j) local a = opts.mail[i][j]; return a and a.link end
   env.GetInboxItem = function(i, j) local a = opts.mail[i][j]; return "name", a.itemID, 1, a.count, 1, true end
 
-  -- Auctioneer
+  -- Auctionator: API v1 functions take (callerID, itemLink) or (callerID, itemID) and
+  -- raise errors on wrong argument types, like the real addon.
   if opts.prices then
-    env.AucAdvanced = {
-      GetFaction = function() return p.realm .. "-" .. p.faction end,
-      API = {
-        GetMarketValue = function(query)
-          g.priceQueries = (g.priceQueries or 0) + 1
-          local pr = opts.prices[keyOf(query)]
-          if pr then return pr[1], pr[2] end
-          return nil
-        end,
-      },
+    g.priceQueries = 0
+    local function lookup(field)
+      return function(callerID, arg, kind)
+        assert(type(callerID) == "string", "Auctionator: callerID must be a string")
+        if kind == "link" then
+          assert(type(arg) == "string" and arg:find("|Hitem:"), "Auctionator: expected an item link")
+        else
+          assert(type(arg) == "number", "Auctionator: itemID must be a number")
+        end
+        g.priceQueries = g.priceQueries + 1
+        local pr = opts.prices[keyOf(arg)]
+        -- Auctionator falls back to the base item's price for unknown variants.
+        if not pr and type(arg) == "string" then
+          local base = opts.prices[keyOf(arg):match("^(%d+)")]
+          if base then
+            if field == 3 then return false end
+            return base[field]
+          end
+        end
+        if not pr then return nil end
+        if field == 3 then return pr[3] ~= false end
+        return pr[field]
+      end
+    end
+    local function byLink(f) local l = lookup(f); return function(c, a) return l(c, a, "link") end end
+    local function byID(f) local l = lookup(f); return function(c, a) return l(c, a, "id") end end
+    local v1 = {
+      GetAuctionPriceByItemID = byID(1),
+      GetAuctionAgeByItemID = byID(2),
+      IsAuctionDataExactByItemID = byID(3),
     }
+    if not opts.auctionatorIdOnly then
+      v1.GetAuctionPriceByItemLink = byLink(1)
+      v1.GetAuctionAgeByItemLink = byLink(2)
+      v1.IsAuctionDataExactByItemLink = byLink(3)
+    end
+    env.Auctionator = { API = { v1 = v1 } }
   end
 
   env.AuctioniserDB = opts.savedDB

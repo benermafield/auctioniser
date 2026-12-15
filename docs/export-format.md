@@ -30,7 +30,7 @@ itemKey = "<itemID>"                       -- most items
 itemKey = "<itemID>:<suffixID>"            -- random-suffix items ("of the Eagle" etc.)
 ```
 
-The addon derives `itemKey` from the item link (item string). Other link parts (enchant, gems, unique ID) are dropped, because the AH and Auctioneer treat those copies as the same item. If Auctioneer keys items differently in Forever, this rule is revisited (see open questions).
+The addon derives `itemKey` from the item link (item string). Other link parts (enchant, gems, unique ID) are dropped, because the AH treats those copies as the same item.
 
 ## Structure (schemaVersion 1, draft)
 
@@ -82,28 +82,24 @@ AuctioniserDB = {
     },
   },
 
-  -- Market data, by source, then by AH. The AH key is "<realm>-<faction>", the same as the
-  -- site's serverKeyFor(character). Only "auctioneer" exists in v1.
+  -- Prices, by source, then by AH. The AH key is "<realm>-<faction>", the same as the
+  -- site's serverKeyFor(character). Only "auctionator" exists (ADR-0007).
   -- An export only refreshes the AH the current character is on; data for other AHs
   -- from earlier sessions is kept.
   market = {
-    auctioneer = {
+    auctionator = {
       ["Realm-Alliance"] = {
-        addonVersion = "4.0.0",          -- Auctioneer's version
-        auctioneerServerKey = "Realm-Alliance",  -- AucAdvanced.GetFaction(), for reference
+        addonVersion = "10.0.0",         -- Auctionator's version
         collectedAt  = 1765799000,       -- when the addon read these prices
-        lastScanAt   = 1765790000,       -- when Auctioneer last scanned, if exposed (not yet collected)
         prices = {
           ["2589"] = {
-            marketValue = 210,           -- copper per unit, Auctioneer's market price
-            seenCount   = 340,           -- how often seen, if available (confidence signal)
-            stats = {                    -- per Auctioneer stat module, raw values (TBC)
-              ["Stat-Simple"]    = { … },
-              ["Stat-Histogram"] = { … },
-            },
-            current = {                  -- from the most recent scan, if available
-              minBuyout = 180, numAuctions = 12, quantity = 240,
-            },
+            minBuyout = 180,             -- copper per unit: lowest buyout when Auctionator last saw it
+            ageDays   = 0,               -- how old that price was when read (0 = seen that day)
+          },
+          ["15215:1027"] = {
+            minBuyout = 139900,
+            ageDays   = 3,
+            exact     = false,           -- Auctionator only had another variant's price (e.g. the base item)
           },
         },
       },
@@ -112,8 +108,6 @@ AuctioniserDB = {
 }
 ```
 
-TBC = to be confirmed once we've looked at the actual Forever client and the Auctioneer (Forever) API. See [open-questions.md](open-questions.md).
-
 ## Field notes
 
 | Field | Notes |
@@ -121,13 +115,15 @@ TBC = to be confirmed once we've looked at the actual Forever client and the Auc
 | `bound` | Soulbound items can't be auctioned. The site excludes them with reason "soulbound". |
 | `locations.*.updatedAt` | Lets the site warn about stale bank/mail data. |
 | `items[*].vendorPrice` | Needed for vendor-vs-auction decisions and for deposit calculation. |
-| `market.auctioneer[serverKey].prices` | Prices for every itemKey held by any character in the file who uses the same AH as the current character. Later it may add a configurable watch-list. |
+| `market.auctionator[serverKey].prices` | Prices for every itemKey held by any character in the file who uses the same AH as the current character. Items Auctionator has never seen have no entry. Later it may add a configurable watch-list. |
+| `prices[*].ageDays` | Age **when the addon read it**. The site adds the days since `collectedAt` to get today's age. |
+| `prices[*].exact` | Only written when `false`. Absent means exact. |
 | `items` | Only items some character still holds. The addon prunes the rest on each refresh. |
 | `characters` | Every character on the account that has run the addon. The site also merges characters across several uploaded files (several WoW accounts): see [ADR-0006](decisions/0006-local-data-library.md). |
-| `stats`, `current` | **Not collected yet** (addon v0.1.0 only exports `marketValue` and `seenCount`). |
-| `stats` (planned) | Raw per-module output, so strategies can use richer data without an addon change. The exact shape depends on Auctioneer and is to be confirmed. |
 
 ## Versioning and migrations
+
+> **History:** addon 0.1.0 wrote Auctioneer data under `market.auctioneer` (`marketValue`, `seenCount`). Addon 0.2.0 replaced it with `market.auctionator` *without* a schema bump: 0.1.0 was public for under a day and no real files with Auctioneer data were expected. The site ignores `market.auctioneer` with a warning, and addon 0.2.0 deletes it from the saved file. Changes after this follow the rules below.
 
 - The site holds `migrations[n]: (raw vN) → raw vN+1` and applies them in order up to the latest version.
 - Files with a `schemaVersion` newer than the site knows about are rejected with a friendly "please refresh the site" message. Files older than the oldest supported version are rejected with "please update the addon".
@@ -136,5 +132,6 @@ TBC = to be confirmed once we've looked at the actual Forever client and the Auc
 ## Possible later additions
 
 - A copy/paste export string (shown in an in-game dialog) as an alternative to finding the SavedVariables file.
-- Sales history (e.g. from Auctioneer's BeanCounter module, if present in Forever).
+- Sales history (e.g. from the mailbox's "Auction successful" mails).
+- Auctionator price history (it keeps several days of prices), if its API exposes it.
 - Profession and recipe data, for crafting and disenchanting strategies.

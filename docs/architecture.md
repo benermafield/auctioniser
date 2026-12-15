@@ -7,8 +7,8 @@
 ```
             IN GAME (WoW: Forever client)                     IN BROWSER (GitHub Pages, static)
  ┌───────────────────────────────────────────┐        ┌───────────────────────────────────────────────┐
- │  Auctioneer addon (third party)           │        │  Auctioniser web app                          │
- │    market values, scan data               │        │                                               │
+ │  Auctionator addon (third party)          │        │  Auctioniser web app                          │
+ │    lowest buyout per item from AH scans   │        │                                               │
  │           │ (Lua API calls)               │        │  Import ─► Migrate ─► Normalise ─► Filter ─►  │
  │           ▼                               │  file  │  Recommend ─► Present                         │
  │  Auctioniser addon (ours)                 │ upload │  (each stored file) ─► Merge ─► …            │
@@ -111,7 +111,7 @@ Rules:
 | A recommendation strategy | Implement `RecommendationStrategy`, register it | `core/recommend/strategies/<id>/` only |
 | A filter (e.g. "never sell below X") | Implement `Filter`, register it | `core/filters/` (+ a setting in UI if user-facing) |
 | New data from the addon | Collect in addon → bump schema → migration → model field | addon, `export-format.md`, `core/schema`, `core/model`, fixtures |
-| Another market data source (not Auctioneer) | Addon collector writes under `market.sources.<id>`. Strategies read through the model's `MarketData` | addon, model |
+| Another price source (besides Auctionator) | Addon `Sources/<id>.lua` writes under `market.<id>`. Add `<id>` to `MARKET_SOURCES`. Strategies read through the model's `MarketData` | addon, export spec, model |
 | A new page/view | New page under `ui/pages`, reading existing app state | `ui/` only |
 
 ## Hosting and distribution

@@ -1,6 +1,6 @@
 
 AuctioniserDB = {
-	["addonVersion"] = "0.1.0",
+	["addonVersion"] = "0.2.0",
 	["characters"] = {
 		["Mulebank-Stonemere"] = {
 			["class"] = "WARRIOR",
@@ -198,31 +198,31 @@ AuctioniserDB = {
 		},
 	},
 	["market"] = {
-		["auctioneer"] = {
+		["auctionator"] = {
 			["Stonemere-Alliance"] = {
-				["addonVersion"] = "4.0.0",
-				["auctioneerServerKey"] = "Stonemere-Alliance",
+				["addonVersion"] = "10.0.0",
 				["collectedAt"] = 1765803780,
 				["prices"] = {
 					["14047"] = {
-						["marketValue"] = 1850,
-						["seenCount"] = 1210,
+						["ageDays"] = 1,
+						["minBuyout"] = 1795,
 					},
 					["15215:1027"] = {
-						["marketValue"] = 145000,
-						["seenCount"] = 4,
+						["ageDays"] = 3,
+						["exact"] = false,
+						["minBuyout"] = 139900,
 					},
 					["2589"] = {
-						["marketValue"] = 210,
-						["seenCount"] = 340,
+						["ageDays"] = 0,
+						["minBuyout"] = 180,
 					},
 					["4338"] = {
-						["marketValue"] = 1100,
-						["seenCount"] = 300,
+						["ageDays"] = 2,
+						["minBuyout"] = 1100,
 					},
 					["8846"] = {
-						["marketValue"] = 1520,
-						["seenCount"] = 95,
+						["ageDays"] = 6,
+						["minBuyout"] = 1520,
 					},
 				},
 			},

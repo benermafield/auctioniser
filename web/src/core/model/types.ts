@@ -69,24 +69,26 @@ export interface Character {
   auctions?: LocationData<OwnedAuction>;
 }
 
+/** Prices come from Auctionator (ADR-0007). */
+export const MARKET_SOURCES = ['auctionator'] as const;
+export type MarketSource = (typeof MARKET_SOURCES)[number];
+
 export interface MarketPrice {
-  marketValue?: Copper;
-  seenCount?: number;
-  current?: { minBuyout?: Copper; numAuctions?: number; quantity?: number };
-  /** Raw per-stat-module values from Auctioneer; shape not yet known. */
-  stats?: Record<string, unknown>;
+  /** Lowest buyout per unit the last time the source saw this item on the AH. */
+  minBuyout?: Copper;
+  /** How old that price was, in days, when the addon read it (0 = seen that day). */
+  ageDays?: number;
+  /** false when the source only had a price for another variant (e.g. the base item, not "of the Owl"). */
+  exact?: boolean;
 }
 
 export interface MarketData {
-  source: 'auctioneer';
+  source: MarketSource;
   serverKey: ServerKey;
+  /** The price addon's version. */
   addonVersion?: string;
-  /** Auctioneer's own name for this auction house, for reference. */
-  auctioneerServerKey?: string;
-  /** When the addon read these prices from Auctioneer. */
+  /** When the addon read these prices from the source. */
   collectedAt?: UnixSeconds;
-  /** When Auctioneer last scanned the AH, if it tells us. */
-  lastScanAt?: UnixSeconds;
   prices: Record<ItemKey, MarketPrice>;
 }
 
@@ -101,7 +103,7 @@ export interface Snapshot {
   markets: MarketData[];
 }
 
-/** The market an AH character uses. Matches how the addon keys Auctioneer data (to be confirmed). */
+/** The auction house a character uses. The addon keys price data the same way. */
 export function serverKeyFor(c: Pick<Character, 'realm' | 'faction'>): ServerKey {
   return c.faction ? `${c.realm}-${c.faction}` : c.realm;
 }

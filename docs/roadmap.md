@@ -31,16 +31,16 @@ Goal: upload a hand-written fixture and see a table of items on the live Pages s
 Goal: a real exported file from the game loads on the site.
 
 - [x] Investigate the Forever client: interface version, container/item APIs (AH API style still unverified)
-- [x] Investigate Auctioneer (Forever): market value via `GetMarketValue` (stats / scan data still open)
+- [x] Price source: switched from Auctioneer to **Auctionator** ([ADR-0007](decisions/0007-auctionator-price-source.md)), using `Auctionator.API.v1`
 - [x] Addon skeleton: TOC, core, slash commands, SavedVariables envelope
 - [x] Collectors: character, bags, item info
-- [x] Source: Auctioneer market values
+- [x] Source: Auctionator prices (lowest buyout, age, exact flag)
 - [x] Collectors: bank, mail, own auctions
 - [x] CI: zip the addon into the site's `downloads/`. Download button on the site
 - [x] Simulated-client tests (`addon/tests/`) with a generated fixture checked by both addon and site tests
 - [ ] Run the [in-game test checklist](addon.md#in-game-test-checklist) on a real Forever client
 - [ ] Anonymised real export added to `fixtures/`
-- [ ] Auctioneer: current lowest buyout and per-stat values
+- [ ] Auctionator price history, if its API exposes it
 
 ## Phase 3: Recommendations
 

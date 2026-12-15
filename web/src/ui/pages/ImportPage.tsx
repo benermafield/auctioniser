@@ -73,11 +73,12 @@ export function ImportPage() {
           ) : (
             <span className="muted">not released yet</span>
           )}
-          . Unzip it into your game's <code>Interface/AddOns</code> folder. You also need <b>Auctioneer</b>{' '}
-          for market prices.
+          . Unzip it into your game's <code>Interface/AddOns</code> folder. You also need <b>Auctionator</b>{' '}
+          for prices.
         </li>
         <li>
-          Log in, scan the Auction House with Auctioneer, and open your bank and mailbox so they're recorded.
+          Log in, do a full scan with Auctionator at the Auction House, and open your bank and mailbox so
+          they're recorded.
         </li>
         <li>
           Type <code>/aucz export</code>, then <code>/reload</code> (or log out). The game only writes the

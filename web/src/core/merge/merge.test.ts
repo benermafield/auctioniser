@@ -73,8 +73,8 @@ describe('mergeSnapshots', () => {
       { importId: 'B', importedAt: 2, snapshot: second },
     ]);
     expect(Object.keys(d.markets).sort()).toEqual([
-      'auctioneer:Ashfall-Horde',
-      'auctioneer:Stonemere-Alliance',
+      'auctionator:Ashfall-Horde',
+      'auctionator:Stonemere-Alliance',
     ]);
   });
 

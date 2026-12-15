@@ -162,7 +162,9 @@ function RecordRow({
               </li>
             ))}
             <li>{s.itemCount} item types with details</li>
-            <li>Market data for: {s.marketServerKeys.join(', ') || 'none (Auctioneer data missing)'}</li>
+            <li>
+              Auctionator prices for: {s.marketServerKeys.join(', ') || 'none (Auctionator not loaded?)'}
+            </li>
             <li>Addon version {s.addonVersion}</li>
             {status?.kind === 'in-use' && <li>Supplies {status.contributions} piece(s) of current data</li>}
             {status?.kind === 'error' && <li className="error">{status.message}</li>}

@@ -8,12 +8,12 @@ Guidance for Claude (and humans) working in this repository. Read this first, th
 
 It has two parts that live in this one repo:
 
-1. **The Auctioniser addon** (Lua, runs inside the game). It collects the player's items plus market data from the existing **Auctioneer** addon, and writes it all to a file in our own format.
+1. **The Auctioniser addon** (Lua, runs inside the game). It collects the player's items plus Auction House prices from the existing **Auctionator** addon, and writes it all to a file in our own format.
 2. **The Auctioniser website** (static, client-side only, hosted on GitHub Pages). The player uploads that file. The site keeps uploads locally and merges every character the player has uploaded. It shows their items, recommends what to auction and how, and lets them blacklist items they never want to sell. The addon is also downloaded from this site.
 
 ## Current status
 
-**Phase 2: addon MVP.** The site imports export files, stores them locally, merges characters, and shows items and stored files. The addon (v0.1.0) collects bags, bank, mail, own auctions and Auctioneer prices. It's tested in a simulated client but **not yet in the real game**. No recommendation code yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+**Phase 2: addon MVP.** The site imports export files, stores them locally, merges characters, and shows items and stored files. The addon (v0.2.0) collects bags, bank, mail, own auctions and Auctionator prices. It's tested in a simulated client but **not yet in the real game**. No recommendation code yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
 
 ## Documentation map
 

@@ -6,7 +6,7 @@
  *  - Character details, each stack location and the auctions list are chosen
  *    independently: the newest `updatedAt` wins.
  *  - Item info: the snapshot with the newest `exportedAt` wins.
- *  - Market data: per source + serverKey, newest `lastScanAt` (else `collectedAt`, else `exportedAt`) wins.
+ *  - Market data: per source + serverKey, newest `collectedAt` (else `exportedAt`) wins.
  *  - Ties go to the most recently imported file.
  *  - Everything chosen records the import it came from (provenance).
  */
@@ -96,7 +96,7 @@ export function mergeSnapshots(inputs: readonly MergeInput[]): Dataset {
 
     for (const m of snapshot.markets) {
       const id = marketId(m);
-      const at = m.lastScanAt ?? m.collectedAt ?? snapshot.exportedAt;
+      const at = m.collectedAt ?? snapshot.exportedAt;
       const current = markets[id];
       if (!current || at >= current._at) {
         markets[id] = { ...m, importId, _at: at };

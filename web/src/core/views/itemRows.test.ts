@@ -17,11 +17,12 @@ describe('buildItemRows', () => {
   const d = dataset();
 
   it('totals one character across locations, with its auction house prices', () => {
-    const rows = buildItemRows(d, 'Thandrel-Stonemere');
+    const rows = buildItemRows(d, 'Thandrel-Stonemere', 1765799000 + 2 * 86400);
     const linen = rows.find((r) => r.itemKey === '2589')!;
     expect(linen.total).toBe(27);
     expect(linen.byLocation).toEqual({ bags: 27, bank: 0, mail: 0, auctions: 0 });
-    expect(linen.market?.marketValue).toBe(210);
+    expect(linen.market?.minBuyout).toBe(180);
+    expect(linen.priceAgeDays).toBe(2); // 0 days old when read, read 2 days ago
 
     const runecloth = rows.find((r) => r.itemKey === '14047')!;
     expect(runecloth.byLocation).toMatchObject({ bags: 15, bank: 20 });
@@ -33,11 +34,11 @@ describe('buildItemRows', () => {
   });
 
   it('covers all characters, splitting counts per character', () => {
-    const rows = buildItemRows(d, 'all');
+    const rows = buildItemRows(d, 'all', 1765799000);
     const runecloth = rows.find((r) => r.itemKey === '14047')!;
     expect(runecloth.total).toBe(55);
     expect(runecloth.byCharacter).toEqual({ 'Thandrel-Stonemere': 35, 'Mulebank-Stonemere': 20 });
-    expect(runecloth.market?.marketValue).toBe(1850); // both on the same AH
-    expect(rows.find((r) => r.itemKey === '4338')?.market?.marketValue).toBe(1100);
+    expect(runecloth.market?.minBuyout).toBe(1795); // both on the same AH
+    expect(rows.find((r) => r.itemKey === '4338')?.market?.minBuyout).toBe(1100);
   });
 });

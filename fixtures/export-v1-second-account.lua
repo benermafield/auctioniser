@@ -69,13 +69,13 @@ AuctioniserDB = {
 		},
 	},
 	["market"] = {
-		["auctioneer"] = {
+		["auctionator"] = {
 			["Ashfall-Horde"] = {
-				["lastScanAt"] = 1765490000,
+				["collectedAt"] = 1765490000,
 				["prices"] = {
 					["4338"] = {
-						["marketValue"] = 1100,
-						["seenCount"] = 300,
+						["minBuyout"] = 1100,
+						["ageDays"] = 2,
 					},
 				},
 			},

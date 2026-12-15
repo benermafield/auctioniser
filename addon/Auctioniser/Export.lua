@@ -38,11 +38,13 @@ local function pruneItems()
 end
 
 local function collectMarket()
-  local market = ns.Auctioneer.Collect(itemsOnThisAuctionHouse())
+  local market = ns.Auctionator.Collect(itemsOnThisAuctionHouse())
   if market then
-    ns.db.market.auctioneer = ns.db.market.auctioneer or {}
-    ns.db.market.auctioneer[ns.ServerKey()] = market
+    ns.db.market.auctionator = ns.db.market.auctionator or {}
+    ns.db.market.auctionator[ns.ServerKey()] = market
   end
+  -- Data from the earlier Auctioneer-based version (0.1.0) is no longer used.
+  ns.db.market.auctioneer = nil
   return market
 end
 
@@ -91,13 +93,13 @@ local function status()
     ns.Print(string.format("  %s: %d items, %s", loc, countItems(data), age(data and data.updatedAt)))
   end
   ns.Print(string.format("  own auctions: %d, %s", c.auctions and #c.auctions.items or 0, age(c.auctions and c.auctions.updatedAt)))
-  local market = ns.db.market.auctioneer and ns.db.market.auctioneer[ns.ServerKey()]
-  if not ns.Auctioneer.IsAvailable() then
-    ns.Print("  Auctioneer: not loaded (no prices will be exported)")
+  local market = ns.db.market.auctionator and ns.db.market.auctionator[ns.ServerKey()]
+  if not ns.Auctionator.IsAvailable() then
+    ns.Print("  Auctionator: not loaded (no prices will be exported)")
   else
     local n = 0
     for _ in pairs(market and market.prices or {}) do n = n + 1 end
-    ns.Print(string.format("  Auctioneer prices: %d items, %s", n, age(market and market.collectedAt)))
+    ns.Print(string.format("  Auctionator prices: %d items, read %s", n, age(market and market.collectedAt)))
   end
   local pendingN = ns.PendingItemCount()
   if pendingN > 0 then ns.Print(string.format("  %d items still loading from the server", pendingN)) end
@@ -109,12 +111,12 @@ end
 local function export()
   local market = ns.Refresh()
   if not market then
-    ns.Print("Auctioneer isn't loaded, so no prices were included. Your items were still recorded.")
+    ns.Print("Auctionator isn't loaded, so no prices were included. Your items were still recorded.")
   end
   ns.Print("Data ready. Type |cffffff00/reload|r so the game saves it, then upload")
   ns.Print("  WTF/Account/<ACCOUNT>/SavedVariables/Auctioniser.lua")
   ns.Print("  at " .. ns.WEBSITE)
-  ns.Print("Tip: open your bank and mailbox first so they're included.")
+  ns.Print("Tip: open your bank and mailbox, and do an Auctionator scan, first so they're included.")
 end
 
 local function help()

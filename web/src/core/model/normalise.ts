@@ -12,11 +12,12 @@ import type {
   LocationData,
   MarketData,
   MarketPrice,
+  MarketSource,
   OwnedAuction,
   Snapshot,
   StackLocation,
 } from './types';
-import { STACK_LOCATIONS } from './types';
+import { MARKET_SOURCES, STACK_LOCATIONS } from './types';
 
 export interface NormaliseResult {
   snapshot: Snapshot;
@@ -76,46 +77,46 @@ export function normaliseV1(db: Obj): NormaliseResult {
   }
 
   const market = r.record(db, 'market', root) ?? {};
-  const auctioneer = r.record(market, 'auctioneer', `${root}.market`) ?? {};
-  for (const [serverKey, raw] of Object.entries(auctioneer)) {
-    const path = `${root}.market.auctioneer["${serverKey}"]`;
-    if (!isObj(raw)) {
-      r.issue(path, 'expected a table');
+  for (const [source, byServer] of Object.entries(market)) {
+    if (!(MARKET_SOURCES as readonly string[]).includes(source)) {
+      r.issue(`${root}.market.${source}`, `price source "${source}" isn't supported, ignored`);
       continue;
     }
-    const m: MarketData = {
-      source: 'auctioneer',
-      serverKey,
-      addonVersion: r.str(raw, 'addonVersion', path),
-      auctioneerServerKey: r.str(raw, 'auctioneerServerKey', path),
-      collectedAt: r.num(raw, 'collectedAt', path),
-      lastScanAt: r.num(raw, 'lastScanAt', path),
-      prices: {},
-    };
-    const prices = r.record(raw, 'prices', path) ?? {};
-    for (const [itemKey, p] of Object.entries(prices)) {
-      const pp = `${path}.prices["${itemKey}"]`;
-      if (!isObj(p)) {
-        r.issue(pp, 'expected a table');
+    const servers = asRecord(byServer);
+    if (!servers) {
+      r.issue(`${root}.market.${source}`, 'expected a table');
+      continue;
+    }
+    for (const [serverKey, raw] of Object.entries(servers)) {
+      const path = `${root}.market.${source}["${serverKey}"]`;
+      if (!isObj(raw)) {
+        r.issue(path, 'expected a table');
         continue;
       }
-      const price: MarketPrice = {
-        marketValue: r.num(p, 'marketValue', pp),
-        seenCount: r.num(p, 'seenCount', pp),
+      const m: MarketData = {
+        source: source as MarketSource,
+        serverKey,
+        addonVersion: r.str(raw, 'addonVersion', path),
+        collectedAt: r.num(raw, 'collectedAt', path),
+        prices: {},
       };
-      const current = r.record(p, 'current', pp);
-      if (current) {
-        price.current = {
-          minBuyout: r.num(current, 'minBuyout', `${pp}.current`),
-          numAuctions: r.num(current, 'numAuctions', `${pp}.current`),
-          quantity: r.num(current, 'quantity', `${pp}.current`),
+      const prices = r.record(raw, 'prices', path) ?? {};
+      for (const [itemKey, p] of Object.entries(prices)) {
+        const pp = `${path}.prices["${itemKey}"]`;
+        if (!isObj(p)) {
+          r.issue(pp, 'expected a table');
+          continue;
+        }
+        const price: MarketPrice = {
+          minBuyout: r.num(p, 'minBuyout', pp),
+          ageDays: r.num(p, 'ageDays', pp),
         };
+        const exact = r.bool(p, 'exact', pp);
+        if (exact !== undefined) price.exact = exact;
+        m.prices[itemKey] = price;
       }
-      const stats = r.record(p, 'stats', pp);
-      if (stats) price.stats = stats;
-      m.prices[itemKey] = price;
+      snapshot.markets.push(m);
     }
-    snapshot.markets.push(m);
   }
 
   return { snapshot, issues: r.issues };

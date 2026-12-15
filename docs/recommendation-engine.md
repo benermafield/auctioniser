@@ -46,7 +46,7 @@ interface Recommendation {
 
 interface Reason {
   code: string;           // machine-readable, e.g. 'below-vendor', 'thin-market', 'stale-scan'
-  message: string;        // "Market value (1g 20s) is 4× vendor price"
+  message: string;        // "AH price (1g 20s) is 4× vendor price"
   severity?: 'info' | 'warning';
 }
 
@@ -68,7 +68,7 @@ interface RecommendationStrategy<P extends Record<string, unknown> = Record<stri
   version: number;            // bump when behaviour changes meaningfully
   params: ParamSpec<P>;       // drives the auto-generated settings form + defaults
   /** Data the strategy needs; the UI warns if the snapshot lacks it. */
-  requires?: DataRequirement[];   // e.g. 'market.auctioneer.marketValue', 'locations.bank'
+  requires?: DataRequirement[];   // e.g. 'market.auctionator', 'locations.bank'
   recommend(input: StrategyInput, params: P): Recommendation[];
 }
 
@@ -103,7 +103,7 @@ Strategies that ignore `holdings` still work: it's extra information, not a requ
 
 ```ts
 // core/recommend/registry.ts
-export const strategies: RecommendationStrategy[] = [baselineMarketValue /*, … */];
+export const strategies: RecommendationStrategy[] = [baselinePriceVsVendor /*, … */];
 ```
 
 To add a strategy: create the folder, then add one line to the registry. The UI lists whatever is registered.
@@ -114,8 +114,8 @@ These are deliberately simple. Their job is to exercise the interface end to end
 
 | id | Idea | Key params |
 |---|---|---|
-| `baseline-market-value` | If Auctioneer's market value beats vendor price by a margin after estimated deposit and cut, auction at market value. Otherwise vendor. | min profit margin %, duration |
-| `undercut-lowest` | Post just under the current lowest buyout, unless that's below a floor (e.g. a % of market value). Then keep. | undercut amount, floor % of market value |
+| `baseline-price-vs-vendor` | If Auctionator's price beats the vendor price by a margin after estimated deposit and AH cut, auction at that price. Otherwise vendor. Prices older than N days get low confidence. | min profit margin %, max price age, duration |
+| `undercut-lowest` | Post just under Auctionator's lowest buyout, unless that's below a floor (e.g. vendor price × factor). Then keep. | undercut amount, floor |
 
 Real strategies come later, once we've thought about strategy (see [open-questions.md](open-questions.md)).
 

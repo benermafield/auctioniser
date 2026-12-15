@@ -14,3 +14,4 @@ Short records of significant decisions: what was decided, why, and what follows 
 | [0004](0004-pluggable-recommendation-strategies.md) | Pluggable, user-selectable recommendation strategies | Accepted |
 | [0005](0005-web-stack.md) | Web stack: TypeScript, Vite, React, plain CSS | Accepted |
 | [0006](0006-local-data-library.md) | Local data library of uploaded files, merged across characters | Accepted |
+| [0007](0007-auctionator-price-source.md) | Auctionator is the price source (replacing Auctioneer) | Accepted |

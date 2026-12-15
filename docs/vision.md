@@ -2,7 +2,7 @@
 
 ## Problem
 
-Playing the Auction House well in *World of Warcraft: Forever* takes a lot of work: knowing what's worth selling, at what price, in what stack sizes, and what's better vendored. **Auctioneer**, an existing addon, gathers market data but leaves the decisions to the player. Auctioniser turns the player's own items plus that market data into clear, explained recommendations.
+Playing the Auction House well in *World of Warcraft: Forever* takes a lot of work: knowing what's worth selling, at what price, in what stack sizes, and what's better vendored. **Auctionator**, an existing addon, records Auction House prices but leaves the decisions to the player. Auctioniser turns the player's own items plus that market data into clear, explained recommendations.
 
 ## Goals
 
@@ -15,7 +15,7 @@ Playing the Auction House well in *World of Warcraft: Forever* takes a lot of wo
 ## Non-goals (for now)
 
 - **Automating actions in game.** Blizzard's rules and the addon API limit automation. The site advises; the player acts. (A later addon feature *could* help the player post the recommended auctions, within the rules. Not in scope yet.)
-- **Running our own price database or scraping.** Market data comes from the player's own Auctioneer scans.
+- **Running our own price database or scraping.** Market data comes from the player's own Auctionator scans.
 - **Live sync with the game.** It's a snapshot: export, upload, act.
 - **Accounts, cloud storage, sharing between users.**
 - **Mobile.** Desktop only.
@@ -26,8 +26,8 @@ Playing the Auction House well in *World of Warcraft: Forever* takes a lot of wo
 ```
 ┌──────────────┐   ┌───────────────┐   ┌──────────────────┐   ┌─────────────────────────┐
 │ 1. Get addon │ → │ 2. Play/scan  │ → │ 3. Export        │ → │ 4. Upload on site       │
-│ download zip │   │ Auctioneer AH │   │ /reload or log   │   │ pick SavedVariables file│
-│ from site    │   │ scan as usual │   │ out → file saved │   │                         │
+│ download zip │   │ Auctionator   │   │ /reload or log   │   │ pick SavedVariables file│
+│ from site    │   │ AH scan       │   │ out → file saved │   │                         │
 └──────────────┘   └───────────────┘   └──────────────────┘   └────────────┬────────────┘
                                                                            ↓
                     ┌──────────────────────────────────────────────────────────────────┐

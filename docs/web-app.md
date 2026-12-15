@@ -28,7 +28,7 @@
 | Route | Purpose |
 |---|---|
 | `#/` Home / Import | What this is, **download the addon**, step-by-step instructions, "where is my file?" help, file drop zone (several files allowed), and a **"try it with sample data"** button that imports the fixtures. |
-| `#/items` Items | Every item for the selected character, or all characters: name (quality colour), count per location and per character, vendor price, market value, lowest buyout, data age. Search, sort. *To come:* status (candidate / excluded + reason), **blacklist toggle per row.** |
+| `#/items` Items | Every item for the selected character, or all characters: name (quality colour), count per location and per character, vendor price, Auctionator price (lowest buyout) and its age, value of all copies, data age. Search, sort. *To come:* status (candidate / excluded + reason), **blacklist toggle per row.** |
 | `#/recommendations` Recommendations *(not built yet)* | Character selector, **strategy picker**, auto-generated **settings form**. Results table: item, action, stacks × size, bid/buyout, duration, expected net, confidence, reasons. Totals at the top. Blacklist toggle per row. |
 | `#/data` Local data | The **import library** (see below): stored files, their details, download/export/delete/clear. |
 | `#/settings` Settings | Blacklist management, export/import prefs. *(Not built yet.)* |
@@ -104,7 +104,7 @@ Derived data (parsed snapshots, merged dataset, candidates, exclusions, recommen
    - "This doesn't look like an Auctioniser file" (no `AuctioniserDB`) → not stored
    - "Made by a newer addon version, please refresh" / "Made by an old addon, please update" → not stored
    - "Identical to a file you already uploaded" (same content hash) → not stored again
-   - Warnings, not errors: no Auctioneer data, bank never opened, data older than N days
+   - Warnings, not errors: no Auctionator prices, bank never opened, data older than N days
 3. After importing, go to Items for the most recently updated character.
 
 ## Build and deploy

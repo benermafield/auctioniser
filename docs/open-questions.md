@@ -10,8 +10,8 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | # | Pri | Question | Notes |
 |---|---|---|---|
 | Q1 | H | Which **Auction House API** does Forever use for own auctions: modern `C_AuctionHouse` or the classic owner list? Are the bank-tab bag IDs right? | Interface (16001), containers and items are now known ([addon.md](addon.md#platform-facts-wow-forever)). The addon supports both AH APIs. Needs the [in-game checklist](addon.md#in-game-test-checklist). |
-| Q2 | H | Beyond `GetMarketValue`, how do we get **current lowest buyout** and **per-stat-module values** from Auctioneer (Forever)? Does it answer during `PLAYER_LOGOUT`? What does `AucAdvanced.GetFaction()` return? | Market value + seen count are collected. The rest needs Auctioneer's Forever source or in-game experiments. |
-| Q3 | M | Does Auctioneer price random-suffix items separately when given a full link? | itemKey keeps suffixes apart and the addon queries with links. Confirm prices differ per suffix in game. |
+| Q2 | M | Does Auctionator's API answer during `PLAYER_LOGOUT`? Does it expose price **history** (several days) as well as the latest price? | The latest price, its age and "exact" are collected ([ADR-0007](decisions/0007-auctionator-price-source.md)). History would help strategies judge a single cheap listing. |
+| Q3 | M | Does Auctionator price random-suffix items separately when given a full link? | itemKey keeps suffixes apart, the addon queries with links, and fallbacks are flagged `exact = false`. Confirm in game. |
 | Q4 | M | What are the AH rules in Forever: deposit formula, AH cut %, durations, faction vs neutral AH? | Needed for `core/pricing`. Keep them as named constants. |
 
 ### Product
@@ -25,7 +25,7 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 ### Engineering
 | # | Pri | Question | Notes |
 |---|---|---|---|
-| Q12 | L | Licence for the repo (site + addon)? | Needed before publishing the addon publicly. We don't bundle Auctioneer, so its licence doesn't constrain ours. |
+| Q12 | L | Licence for the repo (site + addon)? | Needed before publishing the addon publicly. We don't bundle Auctionator, so its licence doesn't constrain ours. |
 | Q13 | L | Product/addon name: keep "Auctioniser"? | Assumed throughout the docs. |
 
 ### Strategy
@@ -44,5 +44,6 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | R5 (Q8) | Single character or all characters? | Store and merge all characters, across files. Recommend for the active character, using alts' holdings | [ADR-0006](decisions/0006-local-data-library.md) |
 | R6 (Q10) | Mobile support? | No: desktop only | [web-app.md](web-app.md#constraints) |
 | R7 (Q11) | UI framework? | React + TS + Vite, plain CSS, chosen for AI-assisted development; function over form | [ADR-0005](decisions/0005-web-stack.md) |
-| R9 | Forever's addon platform | Interface 16001, `_forever_` folder, Lua 5.1, `C_Container`/`C_Item`, bank tabs, `AucAdvanced.API.GetMarketValue`; realm can be empty | [addon.md](addon.md#platform-facts-wow-forever) |
+| R9 | Forever's addon platform | Interface 16001, `_forever_` folder, Lua 5.1, `C_Container`/`C_Item`, bank tabs; realm can be empty | [addon.md](addon.md#platform-facts-wow-forever) |
+| R10 | Which price addon? | **Auctionator** (not Auctioneer) | [ADR-0007](decisions/0007-auctionator-price-source.md) |
 | R8 | Store data locally? | Yes: keep every uploaded file, with a Local data page to view, download, export and clear | [ADR-0006](decisions/0006-local-data-library.md) |

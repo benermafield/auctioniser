@@ -15,7 +15,7 @@ The addon stores its export in an account-wide SavedVariable `AuctioniserDB` as 
 
 - **Encode a JSON (or compressed/base64) string inside SavedVariables:** the site would still have to unescape a Lua string, the file isn't human-readable, and the addon needs an encoder. Smaller files, though. We can revisit if size becomes a problem.
 - **Copy/paste export string from an in-game dialog:** avoids finding the file, but large strings in edit boxes are slow and clunky. Kept as a possible *additional* path later.
-- **Have the site read Auctioneer's own SavedVariables directly:** couples us to Auctioneer's internal storage format, and makes the user upload several files. Rejected: we call Auctioneer's API from our addon instead.
+- **Have the site read the price addon's own SavedVariables directly (Auctioneer at the time, now Auctionator):** couples us to its internal storage format, and makes the user upload several files. Rejected: we call Auctioneer's API from our addon instead.
 
 ## Consequences
 

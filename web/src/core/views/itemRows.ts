@@ -23,8 +23,10 @@ export interface ItemRow {
   byCharacter: Record<CharacterKey, number>;
   /** Some or all of the copies are soulbound. */
   bound: boolean;
-  /** Market data for the auction house of the character(s) holding it. */
+  /** Auctionator price for the auction house of the character(s) holding it. */
   market?: MarketPrice;
+  /** How old that price is today, in days (its age when read + days since). */
+  priceAgeDays?: number;
   /** Holders are on different auction houses, so there's no single market price. */
   multipleMarkets: boolean;
   holdings: Holding[];
@@ -64,7 +66,11 @@ export function allHoldings(dataset: Dataset): Holding[] {
   return out;
 }
 
-export function buildItemRows(dataset: Dataset, character: CharacterKey | 'all'): ItemRow[] {
+export function buildItemRows(
+  dataset: Dataset,
+  character: CharacterKey | 'all',
+  now: UnixSeconds,
+): ItemRow[] {
   const chars = new Map<CharacterKey, DatasetCharacter>(dataset.characters.map((c) => [c.key, c]));
   const rows = new Map<ItemKey, ItemRow>();
 
@@ -100,8 +106,11 @@ export function buildItemRows(dataset: Dataset, character: CharacterKey | 'all')
     );
     if (serverKeys.size === 1) {
       const [serverKey] = [...serverKeys];
-      row.market =
-        dataset.markets[marketId({ source: 'auctioneer', serverKey: serverKey! })]?.prices[row.itemKey];
+      const market = dataset.markets[marketId({ source: 'auctionator', serverKey: serverKey! })];
+      row.market = market?.prices[row.itemKey];
+      if (row.market?.ageDays !== undefined && market?.collectedAt !== undefined) {
+        row.priceAgeDays = row.market.ageDays + Math.max(0, Math.floor((now - market.collectedAt) / 86400));
+      }
     } else {
       row.multipleMarkets = true;
     }

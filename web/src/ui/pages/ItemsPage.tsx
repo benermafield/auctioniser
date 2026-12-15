@@ -17,10 +17,9 @@ const ACCESSORS = {
   mail: (r: ItemRow) => r.byLocation.mail,
   auctions: (r: ItemRow) => r.byLocation.auctions,
   vendor: (r: ItemRow) => r.info?.vendorPrice,
-  market: (r: ItemRow) => r.market?.marketValue,
-  minBuyout: (r: ItemRow) => r.market?.current?.minBuyout,
-  marketTotal: (r: ItemRow) =>
-    r.market?.marketValue !== undefined ? r.market.marketValue * r.total : undefined,
+  price: (r: ItemRow) => r.market?.minBuyout,
+  priceAge: (r: ItemRow) => r.priceAgeDays,
+  priceTotal: (r: ItemRow) => (r.market?.minBuyout !== undefined ? r.market.minBuyout * r.total : undefined),
 };
 type Col = keyof typeof ACCESSORS;
 
@@ -30,7 +29,7 @@ export function ItemsPage() {
   const dataset = view.dataset;
 
   const rows = useMemo(
-    () => (activeCharacter ? buildItemRows(dataset, activeCharacter) : []),
+    () => (activeCharacter ? buildItemRows(dataset, activeCharacter, nowSeconds()) : []),
     [dataset, activeCharacter],
   );
   const filtered = useMemo(() => {
@@ -84,9 +83,9 @@ export function ItemsPage() {
             {th('auctions', 'On AH')}
             {activeCharacter === 'all' && <th>Characters</th>}
             {th('vendor', 'Vendor (each)')}
-            {th('market', 'Market (each)')}
-            {th('minBuyout', 'Lowest buyout')}
-            {th('marketTotal', 'Market (all)')}
+            {th('price', 'AH price (each)')}
+            {th('priceAge', 'Price age')}
+            {th('priceTotal', 'AH value (all)')}
             <th>Notes</th>
           </tr>
         </thead>
@@ -112,16 +111,18 @@ export function ItemsPage() {
                 <Money copper={r.info?.vendorPrice} />
               </td>
               <td className="num">
-                <Money copper={r.market?.marketValue} />
+                <Money copper={r.market?.minBuyout} />
               </td>
+              <td className="num">{formatDays(r.priceAgeDays)}</td>
               <td className="num">
-                <Money copper={r.market?.current?.minBuyout} />
-              </td>
-              <td className="num">
-                <Money copper={ACCESSORS.marketTotal(r)} />
+                <Money copper={ACCESSORS.priceTotal(r)} />
               </td>
               <td className="muted">
-                {[r.bound && 'soulbound', r.multipleMarkets && 'several realms: no single price']
+                {[
+                  r.bound && 'soulbound',
+                  r.multipleMarkets && 'several realms: no single price',
+                  r.market?.exact === false && 'price is for another variant of this item',
+                ]
                   .filter(Boolean)
                   .join('; ')}
               </td>
@@ -131,6 +132,12 @@ export function ItemsPage() {
       </table>
     </>
   );
+}
+
+function formatDays(days: number | undefined) {
+  if (days === undefined) return <span className="muted">–</span>;
+  if (days === 0) return 'today';
+  return days === 1 ? '1 day' : `${days} days`;
 }
 
 function Freshness({ c }: { c: DatasetCharacter }) {

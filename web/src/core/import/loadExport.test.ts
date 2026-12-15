@@ -24,7 +24,9 @@ describe('loadExport', () => {
     expect(s.items['6948']?.vendorPrice).toBeUndefined();
     expect(s.markets).toHaveLength(1);
     expect(s.markets[0]?.serverKey).toBe('Stonemere-Alliance');
-    expect(s.markets[0]?.prices['14047']?.current?.minBuyout).toBe(1795);
+    expect(s.markets[0]?.source).toBe('auctionator');
+    expect(s.markets[0]?.prices['14047']).toEqual({ minBuyout: 1795, ageDays: 1 });
+    expect(s.markets[0]?.prices['15215:1027']?.exact).toBe(false);
   });
 
   it('loads the second-account fixture', () => {
@@ -46,7 +48,8 @@ describe('loadExport', () => {
     const market = s.markets[0]!;
     expect(market.serverKey).toBe('Stonemere-Alliance');
     expect(market.collectedAt).toBeGreaterThan(0);
-    expect(market.prices['2589']?.marketValue).toBe(210);
+    expect(market.prices['2589']).toEqual({ minBuyout: 180, ageDays: 0 });
+    expect(market.prices['15215:1027']?.exact).toBe(false);
   });
 
   it('rejects files that are not Auctioniser exports', () => {
@@ -59,6 +62,14 @@ describe('loadExport', () => {
       ok: false,
       code: 'invalid',
     });
+  });
+
+  it('ignores price sources it does not know (e.g. Auctioneer data from addon 0.1.0)', () => {
+    const r = loadExport(`AuctioniserDB = { schemaVersion = 1, exportedAt = 1,
+      market = { auctioneer = { ["R-Alliance"] = { prices = { ["1"] = { marketValue = 5 } } } } } }`);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.snapshot.markets).toEqual([]);
+    expect(r.issues[0]?.message).toContain('"auctioneer" isn\'t supported');
   });
 
   it('rejects files from a newer addon', () => {

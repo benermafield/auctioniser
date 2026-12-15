@@ -56,12 +56,13 @@ local L = {
   hearth = W.link(6948, "Hearthstone"),
   mage = W.link(4338, "Mageweave Cloth"),
 }
+-- Auctionator: { lowest buyout, age in days, exact? }
 local PRICES = {
-  ["2589"] = { 210, 340 },
-  ["14047"] = { 1850, 1210 },
-  ["8846"] = { 1520, 95 },
-  ["15215:1027"] = { 145000.4, 4 },
-  ["4338"] = { 1100, 300 },
+  ["2589"] = { 180, 0 },
+  ["14047"] = { 1795, 1 },
+  ["8846"] = { 1520, 6 },
+  ["15215"] = { 139900.4, 3 }, -- only the base item: the "of the Owl" variant falls back to this
+  ["4338"] = { 1100, 2 },
 }
 
 local function mainGame(savedDB, apiKind)
@@ -152,14 +153,18 @@ scenario("main session + alt session (modern API)", function()
   g.advance(60)
   db = g.logout()
   noErrors(g)
-  local m = db.market.auctioneer["Stonemere-Alliance"]
-  check(m ~= nil, "market data stored for this auction house")
-  eq(m.prices["14047"].marketValue, 1850, "market value")
-  eq(m.prices["14047"].seenCount, 1210, "seen count")
-  eq(m.prices["15215:1027"].marketValue, 145000, "prices rounded to whole copper")
-  eq(m.prices["4338"].marketValue, 1100, "mail items priced too")
+  local m = db.market.auctionator["Stonemere-Alliance"]
+  check(m ~= nil, "prices stored for this auction house")
+  eq(m.prices["14047"].minBuyout, 1795, "lowest buyout")
+  eq(m.prices["14047"].ageDays, 1, "price age")
+  eq(m.prices["14047"].exact, nil, "exact prices aren't flagged")
+  eq(m.prices["2589"].ageDays, 0, "age 0 (seen today) kept")
+  eq(m.prices["15215:1027"].minBuyout, 139900, "prices rounded to whole copper")
+  eq(m.prices["15215:1027"].exact, false, "fallback to base item's price is flagged")
+  eq(m.prices["4338"].minBuyout, 1100, "mail items priced too")
   check(m.prices["6948"] == nil, "no price, no entry")
-  eq(m.auctioneerServerKey, "Stonemere-Alliance", "auctioneer's server key recorded")
+  eq(m.addonVersion, "10.0.0", "Auctionator version recorded")
+  check(db.market.auctioneer == nil, "no Auctioneer data")
   eq(db.client.interfaceVersion, 16001, "interface version")
   eq(db.exportedAt, g.now, "exportedAt set at logout")
 
@@ -182,7 +187,7 @@ scenario("main session + alt session (modern API)", function()
   noErrors(alt)
   check(finalDB.characters["Thandrel-Stonemere"] ~= nil, "main character kept")
   eq(count(finalDB.characters["Mulebank-Stonemere"].locations.bank.items, "2589"), 20, "alt bank")
-  eq(finalDB.market.auctioneer["Stonemere-Alliance"].prices["2589"].marketValue, 210, "prices cover all characters on the AH")
+  eq(finalDB.market.auctionator["Stonemere-Alliance"].prices["2589"].minBuyout, 180, "prices cover all characters on the AH")
 end)
 
 -- Scenario 2: items nobody holds any more are pruned from the export.
@@ -217,8 +222,8 @@ scenario("legacy APIs", function()
   eq(db.items["2589"].name, "Linen Cloth", "item info via GetItemInfo")
 end)
 
--- Scenario 4: no Auctioneer installed; slash commands still work.
-scenario("without Auctioneer", function()
+-- Scenario 4: no Auctionator installed; slash commands still work.
+scenario("without Auctionator", function()
   local g = W.newGame({
     player = { name = "Vexa", realm = "", faction = "Horde", class = "ROGUE", level = 42, money = 250000 },
     items = ITEMS,
@@ -231,14 +236,41 @@ scenario("without Auctioneer", function()
   local db = g.logout()
   noErrors(g)
   check(db.characters["Vexa-Forever"] ~= nil, "empty realm name falls back to 'Forever'")
-  check(next(db.market) == nil, "no market data without Auctioneer")
+  check(next(db.market) == nil, "no market data without Auctionator")
   local text = table.concat(g.printed, "\n")
-  check(text:find("Auctioneer: not loaded", 1, true) ~= nil, "status mentions missing Auctioneer")
+  check(text:find("Auctionator: not loaded", 1, true) ~= nil, "status mentions missing Auctionator")
   check(text:find("/reload", 1, true) ~= nil, "export explains /reload")
   check(text:find("/aucz status", 1, true) ~= nil, "help lists commands")
 end)
 
--- Scenario 5: a file from a newer addon version is replaced, not corrupted.
+-- Scenario 5: an Auctionator that only offers the ...ByItemID functions.
+scenario("Auctionator without link functions", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS,
+    prices = PRICES,
+    auctionatorIdOnly = true,
+    bags = { [0] = { size = 16, [1] = { itemID = 14047, count = 3, link = L.rune } } },
+  })
+  g.login()
+  local db = g.logout()
+  noErrors(g)
+  eq(db.market.auctionator["Stonemere-Alliance"].prices["14047"].minBuyout, 1795, "priced by item ID")
+end)
+
+-- Scenario 6: data saved by addon 0.1.0 (Auctioneer) is dropped on the next refresh.
+scenario("old Auctioneer data removed", function()
+  local db = W.copy(finalDB)
+  db.market.auctioneer = { ["Stonemere-Alliance"] = { prices = { ["2589"] = { marketValue = 1 } } } }
+  local g = mainGame(db)
+  g.login()
+  local out = g.logout()
+  noErrors(g)
+  check(out.market.auctioneer == nil, "auctioneer section removed")
+  check(out.market.auctionator ~= nil, "auctionator section present")
+end)
+
+-- Scenario 7: a file from a newer addon version is replaced, not corrupted.
 scenario("newer schema", function()
   local g = mainGame({ schemaVersion = 99, characters = { x = 1 } })
   g.login()
