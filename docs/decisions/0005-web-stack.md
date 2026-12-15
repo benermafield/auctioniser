@@ -1,6 +1,6 @@
 # ADR-0005: Web stack: TypeScript, Vite, React, plain CSS
 
-- **Status:** Accepted
+- **Status:** Accepted. The styling part (plain CSS, no component library) is superseded by [ADR-0008](0008-mantine-ui-library.md)
 - **Date:** 2026-12-15
 
 ## Context

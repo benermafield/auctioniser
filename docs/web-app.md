@@ -1,6 +1,6 @@
 # The Auctioniser website
 
-> Status: **planning → Phase 1**. Stack: [ADR-0005](decisions/0005-web-stack.md). Local data: [ADR-0006](decisions/0006-local-data-library.md).
+> Status: **built: Import, Items and Local data pages**. Stack: [ADR-0005](decisions/0005-web-stack.md), UI library: [ADR-0008](decisions/0008-mantine-ui-library.md). Local data: [ADR-0006](decisions/0006-local-data-library.md).
 
 ## Constraints
 
@@ -8,7 +8,7 @@
 - Files are read in the browser with the File API and stored only in the browser.
 - It must work on a page refresh at any URL. Pages has no rewrites, so use hash routing (`#/items`).
 - **Desktop only.** No mobile layouts or touch work.
-- **Function over form.** Native HTML elements, one small stylesheet, readable tables. No component or CSS framework.
+- **Function over form, but tidy.** Mantine components with a dark theme and gold accent. Style through component props. No elaborate custom design.
 
 ## Stack
 
@@ -16,8 +16,8 @@
 |---|---|
 | Language | TypeScript (strict) |
 | Build / dev server | Vite |
-| UI | React (function components + hooks) |
-| Styling | Plain CSS, one stylesheet. Native form controls |
+| UI | React (function components + hooks) + **Mantine** (`core`, `hooks`, `dropzone`, `modals`) + Tabler icons |
+| Styling | Mantine theme (`ui/theme.ts`, dark, gold primary) and component props. `ui/styles.css` only for WoW quality colours, money colours and numeric cells |
 | Routing | Small hash router (hand-rolled, or a tiny library if needed) |
 | Tests | Vitest (core tested in Node against `fixtures/`) |
 | Storage | IndexedDB for the import library, `localStorage` for prefs |

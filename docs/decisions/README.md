@@ -12,6 +12,7 @@ Short records of significant decisions: what was decided, why, and what follows 
 | [0002](0002-monorepo-addon-and-site.md) | Addon and site in one repository | Accepted |
 | [0003](0003-export-via-savedvariables.md) | Export via SavedVariables, as native Lua tables | Proposed |
 | [0004](0004-pluggable-recommendation-strategies.md) | Pluggable, user-selectable recommendation strategies | Accepted |
-| [0005](0005-web-stack.md) | Web stack: TypeScript, Vite, React, plain CSS | Accepted |
+| [0005](0005-web-stack.md) | Web stack: TypeScript, Vite, React, plain CSS | Accepted (styling superseded by 0008) |
 | [0006](0006-local-data-library.md) | Local data library of uploaded files, merged across characters | Accepted |
 | [0007](0007-auctionator-price-source.md) | Auctionator is the price source (replacing Auctioneer) | Accepted |
+| [0008](0008-mantine-ui-library.md) | Mantine as the UI component library | Accepted |

@@ -33,6 +33,5 @@ export function useSort<T, K extends string>(
       setDir('asc');
     }
   };
-  const indicator = (k: K) => (k === key ? (dir === 'asc' ? ' ▲' : ' ▼') : '');
-  return { sorted, toggle, indicator };
+  return { sorted, toggle, sortKey: key, sortDir: dir };
 }

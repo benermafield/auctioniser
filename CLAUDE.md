@@ -36,7 +36,7 @@ It has two parts that live in this one repo:
 - **One repo for addon + site.** ([ADR-0002](docs/decisions/0002-monorepo-addon-and-site.md))
 - **Recommendation strategies are pluggable.** New ways of recommending are added as new strategies behind a common interface, never by special-casing the UI or the pipeline. ([ADR-0004](docs/decisions/0004-pluggable-recommendation-strategies.md))
 - **Uploaded files are kept locally and merged.** Original files go in IndexedDB. The working dataset is always re-derived from them, never stored. ([ADR-0006](docs/decisions/0006-local-data-library.md))
-- **Desktop only, function over form.** React + TypeScript + Vite, plain CSS, minimal dependencies. ([ADR-0005](docs/decisions/0005-web-stack.md))
+- **Desktop only, function over form.** React + TypeScript + Vite, with **Mantine** for UI components (dark theme, styled through component props). Keep styling simple and dependencies few. ([ADR-0005](docs/decisions/0005-web-stack.md), [ADR-0008](docs/decisions/0008-mantine-ui-library.md))
 - **The export format is versioned.** Every file carries a `schemaVersion`. The site must keep reading older versions through migrations. ([docs/export-format.md](docs/export-format.md))
 - **WoW addons cannot write arbitrary files or make network requests.** Their only output is *SavedVariables*, which the game writes to disk on logout or `/reload`. Design around that. ([ADR-0003](docs/decisions/0003-export-via-savedvariables.md))
 
