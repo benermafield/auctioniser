@@ -5,7 +5,9 @@
 -- (or classic GetAuctionItemInfo) results: [1] name, [3] count, [4] quality, [10] buyout for the
 -- whole auction (0 = bid only), [14] owner, [17] itemID. Other Forever addons read it the same way.
 --
--- We never touch the auction house ourselves: we only summarise what Auctionator already scanned.
+-- We don't scan the auction house ourselves: we only summarise what Auctionator already scanned.
+-- A big auction house has well over 100,000 auctions, so the work is spread over frames (one
+-- frame doing it all would be stopped by the game for running too long).
 -- Per item we keep the price "ladder": quantity and number of auctions at each unit price, cheapest
 -- first. That's what the website needs to work out what it costs to buy up to a price (flipping).
 local _, ns = ...
@@ -50,7 +52,7 @@ local function encodeLadder(levels)
   local parts = {}
   for i = 1, math.min(#list, Scan.MAX_LEVELS) do
     local l = list[i]
-    parts[i] = string.format("%d:%d:%d", l.price, l.quantity, l.auctions)
+    parts[i] = string.format("%.0f:%d:%d", l.price, l.quantity, l.auctions)
   end
   return table.concat(parts, ","), #list
 end
@@ -72,6 +74,7 @@ function Scan.Summarise(rawScan)
   local byItem = {}
   local total = 0
   for _, entry in ipairs(rawScan) do
+    ns.Yield()
     local info = type(entry) == "table" and (entry.replicateInfo or entry.auctionInfo)
     local itemID = info and tonumber(info[17])
     local count = info and tonumber(info[3])
@@ -105,6 +108,7 @@ function Scan.Summarise(rawScan)
 
   local items = {}
   for itemKey, item in pairs(byItem) do
+    ns.Yield()
     local ladder, levelCount = encodeLadder(item.levels)
     local sellers = 0
     for _ in pairs(item.sellers) do sellers = sellers + 1 end
@@ -122,47 +126,85 @@ function Scan.Summarise(rawScan)
   return items, total
 end
 
--- Read Auctionator's price history for the scanned items, a batch per frame (thousands of items
--- in one go would stall the game for a moment).
-local function readHistories(listings)
+-- Auctionator's price history for each scanned item.
+local function readHistories(items)
   local keys = {}
-  for itemKey in pairs(listings.items) do keys[#keys + 1] = itemKey end
+  for itemKey in pairs(items) do keys[#keys + 1] = itemKey end
   table.sort(keys)
-  local i = 1
-  local function step()
-    local last = math.min(i + Scan.HISTORY_BATCH - 1, #keys)
-    for j = i, last do
-      local itemKey = keys[j]
-      local info = ns.db.items[itemKey]
-      listings.items[itemKey].history = ns.Auctionator.History((info and info.link) or ns.ItemIDFromKey(itemKey))
-    end
-    i = last + 1
-    if i <= #keys then
-      ns.After(0, step)
-    elseif ns.Panel then
-      ns.Panel.OnScanRecorded()
-    end
+  for _, itemKey in ipairs(keys) do
+    ns.Yield()
+    local info = ns.db.items[itemKey]
+    items[itemKey].history = ns.Auctionator.History((info and info.link) or ns.ItemIDFromKey(itemKey))
   end
-  if #keys > 0 then step() end
+end
+
+-- What the first entry of a scan looks like, for when nothing in it could be read.
+local function describe(rawScan)
+  local entry = rawScan[1]
+  if type(entry) ~= "table" then return "first entry: " .. type(entry) end
+  local keys = {}
+  for k in pairs(entry) do keys[#keys + 1] = tostring(k) end
+  table.sort(keys)
+  local info = entry.replicateInfo or entry.auctionInfo
+  return string.format("first entry has %s; count %s, buyout %s, itemID %s", table.concat(keys, ", "),
+    tostring(info and info[3]), tostring(info and info[10]), tostring(info and info[17]))
+end
+
+-- A scan that couldn't be recorded is kept (in memory, this session only) for /aucz rescan.
+Scan.failed = nil
+Scan.busy = false
+
+function Scan.HasFailed()
+  return Scan.failed ~= nil
+end
+
+-- Summarise a raw scan over several frames and store it for the auction house it came from.
+function Scan.Record(rawScan, houseKey, scannedAt)
+  Scan.busy = true
+  Scan.failed = nil
+  ns.Print(string.format("reading Auctionator's full scan (%d auctions)...", #rawScan))
+  ns.StartJob("scan", function()
+    local items, total = Scan.Summarise(rawScan)
+    if total == 0 then return { total = 0 } end
+    readHistories(items)
+    local n = 0
+    for _ in pairs(items) do n = n + 1 end
+    ns.db.market.auctionator = ns.db.market.auctionator or {}
+    local market = ns.db.market.auctionator[houseKey]
+    if not market then
+      market = { prices = {} }
+      ns.db.market.auctionator[houseKey] = market
+    end
+    market.scanDay0 = ns.Auctionator.ScanDay0()
+    market.listings = { scannedAt = scannedAt, auctions = total, items = items }
+    return { total = total, items = n }
+  end, function(result, err)
+    Scan.busy = false
+    if not result then
+      Scan.failed = { raw = rawScan, house = houseKey, at = scannedAt }
+      ns.ReportError("couldn't record the full scan", err)
+      ns.Print("Type /aucz rescan to try again without another scan.")
+    elseif result.total == 0 then
+      Scan.failed = { raw = rawScan, house = houseKey, at = scannedAt }
+      ns.Print("|cffff5050no auctions could be read from Auctionator's full scan.|r Please report this with: " .. describe(rawScan))
+    else
+      ns.Print(string.format("recorded a full scan: %d auctions of %d items. Type /aucz for recommendations.", result.total, result.items))
+      if ns.Panel then ns.Panel.OnScanRecorded() end
+    end
+  end)
 end
 
 function Scan.OnFullScan(rawScan)
   if type(rawScan) ~= "table" or not ns.db then return end
-  local items, total = Scan.Summarise(rawScan)
-  if total == 0 then return end
-  local houseKey = ns.HouseKey()
-  ns.db.market.auctionator = ns.db.market.auctionator or {}
-  local market = ns.db.market.auctionator[houseKey]
-  if not market then
-    market = { prices = {} }
-    ns.db.market.auctionator[houseKey] = market
-  end
-  market.scanDay0 = ns.Auctionator.ScanDay0()
-  market.listings = { scannedAt = ns.Now(), auctions = total, items = items }
-  readHistories(market.listings)
-  local n = 0
-  for _ in pairs(items) do n = n + 1 end
-  ns.Print(string.format("recorded a full scan: %d auctions of %d items. Type /aucz for recommendations.", total, n))
+  Scan.Record(rawScan, ns.HouseKey(), ns.Now())
+end
+
+-- /aucz rescan: record a scan that failed again (e.g. after a fix), without waiting for another.
+function Scan.Retry()
+  local f = Scan.failed
+  if not f then return false end
+  Scan.Record(f.raw, f.house, f.at)
+  return true
 end
 
 -- Listen to Auctionator's EventBus once everything has loaded.
@@ -176,7 +218,12 @@ ns.OnReady(function()
   function listener:ReceiveEvent(event, rawScan)
     if event ~= complete then return end
     local ok, err = pcall(Scan.OnFullScan, rawScan)
-    if not ok then geterrorhandler()(err) end
+    if not ok then ns.ReportError("couldn't record the full scan", err) end
   end
-  pcall(a.EventBus.Register, a.EventBus, listener, { complete })
+  local ok, err = pcall(a.EventBus.Register, a.EventBus, listener, { complete })
+  if ok then
+    Scan.listening = true
+  else
+    ns.ReportError("couldn't listen for Auctionator's full scans", err)
+  end
 end)

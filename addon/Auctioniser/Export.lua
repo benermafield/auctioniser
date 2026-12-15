@@ -108,6 +108,14 @@ local function status()
     for _ in pairs(market and market.prices or {}) do n = n + 1 end
     ns.Print(string.format("  Auctionator prices: %d items, read %s", n, age(market and market.collectedAt)))
   end
+  local scan = ns.AuctionatorScan
+  if scan.busy then
+    ns.Print("  full scan: reading one now...")
+  elseif scan.HasFailed() then
+    ns.Print("  full scan: the last one couldn't be recorded (type /aucz rescan to try again)")
+  elseif not scan.listening and ns.Auctionator.IsAvailable() then
+    ns.Print("  full scan: can't listen for Auctionator's full scans (this Auctionator version isn't supported)")
+  end
   for houseKey, m in pairs(ns.db.market.auctionator or {}) do
     if m.listings then
       local n = 0
@@ -138,6 +146,7 @@ local function help()
   ns.Print("  /aucz – open the recommendations panel")
   ns.Print("  /aucz export – refresh everything and explain how to upload")
   ns.Print("  /aucz status – show what has been recorded and how fresh it is")
+  ns.Print("  /aucz rescan – try recording the last full scan again, if it failed")
   ns.Print("  /aucz help – this list")
 end
 
@@ -149,6 +158,10 @@ SlashCmdList.AUCTIONISER = function(msg)
     export()
   elseif cmd == "status" then
     status()
+  elseif cmd == "rescan" then
+    if not ns.AuctionatorScan.Retry() then
+      ns.Print("no failed full scan to retry. Run Auctionator's Full Scan at the auction house.")
+    end
   elseif cmd == "" then
     ns.Panel.Toggle()
   else

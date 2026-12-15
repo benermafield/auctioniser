@@ -10,4 +10,4 @@ Auction House recommendations for *World of Warcraft: Forever*.
 
 Everything runs in your browser. Your data is never uploaded to a server.
 
-**Status:** early development: the site and addon v0.4.0 work, with flipping recommendations from Auctionator Full Scans, on the site and in game. Not yet tested in the real game. See [`CLAUDE.md`](CLAUDE.md) and [`docs/`](docs/README.md).
+**Status:** early development: the site and addon v0.4.1 work, with flipping recommendations from Auctionator Full Scans, on the site and in game. Not yet tested in the real game. See [`CLAUDE.md`](CLAUDE.md) and [`docs/`](docs/README.md).

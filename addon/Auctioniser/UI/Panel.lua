@@ -138,7 +138,7 @@ function Panel.Refresh()
   end, function(result, err)
     state.running = false
     if not result then
-      geterrorhandler()(err)
+      ns.ReportError("couldn't work out recommendations", err)
       result = { recommendations = {}, notes = { { code = "error", severity = "warning", message = "Something went wrong working these out (see the error)." } } }
     end
     state.result = result

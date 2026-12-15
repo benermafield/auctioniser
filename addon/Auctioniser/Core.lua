@@ -17,10 +17,22 @@ function ns.Print(msg)
   DEFAULT_CHAT_FRAME:AddMessage("|cffe0b354Auctioniser|r: " .. tostring(msg))
 end
 
+-- Errors go to the game's error handler, which shows nothing unless Lua errors are turned on
+-- (or BugSack is installed). So each distinct error is also said once in chat, or a failure
+-- would look like the addon simply not responding.
+local reported = {}
+function ns.ReportError(what, err)
+  geterrorhandler()(err)
+  local text = tostring(err)
+  if reported[text] then return end
+  reported[text] = true
+  ns.Print("|cffff5050" .. what .. ":|r " .. text)
+end
+
 ---------------------------------------------------------------------------
 -- Events: several modules may listen to the same event. Each handler runs
--- in pcall so one failing collector can't stop the others; errors still go
--- to the game's error handler so they're visible.
+-- in pcall so one failing collector can't stop the others; errors are
+-- reported (ns.ReportError) so they're visible.
 ---------------------------------------------------------------------------
 local frame = CreateFrame("Frame")
 local handlers = {}
@@ -38,7 +50,7 @@ frame:SetScript("OnEvent", function(_, event, ...)
   if not list then return end
   for i = 1, #list do
     local ok, err = pcall(list[i], ...)
-    if not ok then geterrorhandler()(err) end
+    if not ok then ns.ReportError("error handling " .. event, err) end
   end
 end)
 
@@ -77,6 +89,51 @@ ns.On("PLAYER_LOGIN", function()
   if not ns.db then ns.InitDB() end
   for i = 1, #readyCallbacks do
     local ok, err = pcall(readyCallbacks[i])
-    if not ok then geterrorhandler()(err) end
+    if not ok then ns.ReportError("error starting up", err) end
   end
 end)
+
+---------------------------------------------------------------------------
+-- Spreading work over frames. Long loops call ns.Yield(); inside a job started with
+-- ns.StartJob that pauses until the next frame once the slice has used its time. Elsewhere
+-- (tests, one-off calls) it does nothing. WoW stops any script that runs too long in one
+-- frame, and a big auction house has well over 100,000 auctions.
+---------------------------------------------------------------------------
+ns.SLICE_MS = 8          -- per frame, when the client has a millisecond clock
+ns.SLICE_STEPS = 200     -- per frame, otherwise
+
+local sliceStart, steps = 0, 0
+local generations = {}
+
+function ns.Yield()
+  if not coroutine.running() then return end
+  steps = steps + 1
+  if debugprofilestop then
+    if debugprofilestop() - sliceStart < ns.SLICE_MS then return end
+  elseif steps < ns.SLICE_STEPS then
+    return
+  end
+  coroutine.yield()
+end
+
+-- Run job() over as many frames as it needs, then onDone(result) or onDone(nil, err).
+-- Jobs are named: starting a job abandons the previous one of the same name.
+function ns.StartJob(name, job, onDone)
+  local mine = (generations[name] or 0) + 1
+  generations[name] = mine
+  local co = coroutine.create(job)
+  local function step()
+    if generations[name] ~= mine then return end
+    steps = 0
+    sliceStart = debugprofilestop and debugprofilestop() or 0
+    local ok, result = coroutine.resume(co)
+    if not ok then
+      onDone(nil, result)
+    elseif coroutine.status(co) == "dead" then
+      onDone(result)
+    else
+      ns.After(0, step)
+    end
+  end
+  step()
+end

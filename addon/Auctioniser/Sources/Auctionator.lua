@@ -88,8 +88,8 @@ function Source.History(query)
       local parts = {}
       for i = 1, math.min(#days, Source.HISTORY_DAYS) do
         local d = days[i]
-        parts[i] = d.available and string.format("%d:%d:%d", d.day, d.low, d.available)
-          or string.format("%d:%d", d.day, d.low)
+        parts[i] = d.available and string.format("%d:%.0f:%d", d.day, d.low, d.available)
+          or string.format("%d:%.0f", d.day, d.low)
       end
       if #parts > 0 then return table.concat(parts, ",") end
     end

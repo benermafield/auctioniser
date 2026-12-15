@@ -195,48 +195,11 @@ function R.Run(strategy, input, rawParams)
 end
 
 ---------------------------------------------------------------------------
--- Spreading work over frames. Long loops call R.Yield(); inside R.Start's coroutine that pauses
--- until the next frame once the slice has used its time, elsewhere (tests, R.Run) it does nothing.
+-- Spreading work over frames (the runner is in Core.lua). Long loops call R.Yield().
+-- Starting another recommendation run abandons the previous one.
 ---------------------------------------------------------------------------
-R.SLICE_MS = 8          -- per frame, when the client has a millisecond clock
-R.SLICE_STEPS = 200     -- per frame, otherwise
+R.Yield = ns.Yield
 
-local sliceStart, steps = 0, 0
-local generation = 0
-
-function R.Yield()
-  if not coroutine.running() then return end
-  steps = steps + 1
-  if debugprofilestop then
-    if debugprofilestop() - sliceStart < R.SLICE_MS then return end
-  elseif steps < R.SLICE_STEPS then
-    return
-  end
-  coroutine.yield()
-end
-
--- Run job() over as many frames as it needs, then onDone(result) or onDone(nil, err).
--- Starting another job abandons the previous one.
 function R.Start(job, onDone)
-  generation = generation + 1
-  local mine = generation
-  local co = coroutine.create(job)
-  local function step()
-    if mine ~= generation then return end
-    steps = 0
-    sliceStart = debugprofilestop and debugprofilestop() or 0
-    local ok, result = coroutine.resume(co)
-    if not ok then
-      onDone(nil, result)
-    elseif coroutine.status(co) == "dead" then
-      onDone(result)
-    else
-      ns.After(0, step)
-    end
-  end
-  step()
-end
-
-function R.IsCurrent(gen)
-  return gen == generation
+  ns.StartJob("recommend", job, onDone)
 end

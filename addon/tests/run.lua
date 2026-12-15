@@ -276,6 +276,83 @@ scenario("long ladders are capped", function()
   noErrors(g)
 end)
 
+-- A big scan is read over several frames, and says so in chat.
+scenario("big full scan is spread over frames", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS, prices = PRICES,
+  })
+  g.login()
+  local auctions = {}
+  for i = 1, 3000 do auctions[i] = { itemID = 2589 + (i % 50), count = 1 + (i % 5), buyout = 1000 + i, owner = "X" .. (i % 7) } end
+  g.printed = {}
+  g.fullScan(auctions)
+  check((g.printed[1] or ""):find("reading Auctionator's full scan (3000 auctions)", 1, true) ~= nil, "says it's reading: " .. tostring(g.printed[1]))
+  local market = g.env.AuctioniserDB.market.auctionator and g.env.AuctioniserDB.market.auctionator["Stonemere-Alliance"]
+  check(market == nil or market.listings == nil, "not stored in the same frame")
+  local frames = 0
+  while #g.timers > 0 and frames < 1000 do
+    frames = frames + 1
+    local pending = g.timers
+    g.timers = {}
+    for _, tm in ipairs(pending) do tm.fn() end
+  end
+  check(frames >= 10, "took several frames: " .. frames)
+  local listings = g.env.AuctioniserDB.market.auctionator["Stonemere-Alliance"].listings
+  eq(listings.auctions, 3000, "every auction counted")
+  check(g.printed[#g.printed]:find("recorded a full scan: 3000 auctions of 50 items", 1, true) ~= nil, "then says it's done: " .. g.printed[#g.printed])
+  noErrors(g)
+end)
+
+-- An error while recording a scan is said in chat (the game hides Lua errors by default), and
+-- /aucz rescan records the same scan again.
+scenario("failed full scan is reported and can be retried", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS, prices = PRICES,
+  })
+  g.login()
+  local itemKeyFor = g.ns.ItemKeyFor
+  g.ns.ItemKeyFor = function() error("boom") end
+  g.printed = {}
+  g.fullScan({ SCAN[1] })
+  g.runTimers()
+  eq(#g.errors, 1, "error passed to the error handler")
+  local said = table.concat(g.printed, "\n")
+  check(said:find("couldn't record the full scan:", 1, true) ~= nil and said:find("boom", 1, true) ~= nil, "error said in chat: " .. said)
+  check(said:find("/aucz rescan", 1, true) ~= nil, "suggests /aucz rescan")
+  g.printed = {}
+  g.slash("status")
+  check(table.concat(g.printed, "\n"):find("couldn't be recorded", 1, true) ~= nil, "status mentions it")
+  g.ns.ItemKeyFor = itemKeyFor
+  g.errors = {}
+  g.printed = {}
+  g.slash("rescan")
+  g.runTimers()
+  check(g.env.AuctioniserDB.market.auctionator["Stonemere-Alliance"].listings.items["2589"] ~= nil, "recorded on retry")
+  check(g.printed[#g.printed]:find("recorded a full scan", 1, true) ~= nil, "says so")
+  g.printed = {}
+  g.slash("rescan")
+  check(g.printed[1]:find("no failed full scan", 1, true) ~= nil, "nothing left to retry")
+  noErrors(g)
+end)
+
+-- A scan in a shape we can't read says what it looked like, so it can be reported.
+scenario("unreadable full scan is described", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS, prices = PRICES,
+  })
+  g.login()
+  g.printed = {}
+  g.fullScan({ { itemID = 2589, count = 0, buyout = 100 } })
+  g.runTimers()
+  local said = table.concat(g.printed, "\n")
+  check(said:find("no auctions could be read", 1, true) ~= nil, "says nothing could be read: " .. said)
+  check(said:find("first entry has replicateInfo", 1, true) ~= nil, "describes the first entry")
+  noErrors(g)
+end)
+
 -- Scenario 2: items nobody holds any more are pruned from the export.
 scenario("pruning", function()
   local db = W.copy(finalDB)

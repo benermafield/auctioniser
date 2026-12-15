@@ -163,7 +163,7 @@ return function(t)
   scenario("panel: work is spread over frames", function()
     local g = game("export-v1-basic.lua", THANDREL, BASIC_SCAN + 600)
     local R = g.ns.Recommend
-    R.SLICE_STEPS = 2
+    g.ns.SLICE_STEPS = 2
     g.slash("")
     eq(g.ns.Panel.widgets.summary:GetText(), "Working...", "shows it's working")
     eq(rowKeys(g), "", "no rows yet")
