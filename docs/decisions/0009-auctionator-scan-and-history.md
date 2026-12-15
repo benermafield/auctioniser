@@ -24,6 +24,8 @@ Auctionator has both. Other open-source WoW: Forever addons already rely on them
 - Export format: additive optional fields (`listings`, `history`, `scanDay0`), so `schemaVersion` stays 1. See [export-format.md](../export-format.md).
 - The neutral auction house (goblin towns, 15% cut) gets its own key, `<realm>-Neutral`, detected from the zone name when the AH opens.
 
+> **Note (2026-12-15, found in game):** on the modern auction house, Auctionator has two Full Scan modes. Its Full Scan button runs the **summary** scan unless its `REPLICATE_SCAN` option is on (Options, Advanced: "Use alternate slower scan mode by default"), and that option is off by default. Only the **replicate** scan fires `FullScan.Events.ScanComplete` with every auction. The summary scan fires `IncrementalScan.Events.ScanComplete` with each item's lowest price and total quantity only, which is not enough for flipping. The addon listens for both. After a summary scan it explains this in chat, and `/aucz replicate` turns the option on when the player asks. See [addon.md](../addon.md#auctionator-integration).
+
 ## Alternatives considered
 
 - **Our own AH scanning** (`C_AuctionHouse.ReplicateItems`): duplicates Auctionator's work, adds load on the AH and server throttling, and is more code to keep working. Users already run Auctionator scans.

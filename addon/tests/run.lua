@@ -337,6 +337,37 @@ scenario("failed full scan is reported and can be retried", function()
   noErrors(g)
 end)
 
+-- Auctionator's Full Scan button runs a summary scan unless its replicate option is on. A summary
+-- scan has no listings: we say so and how to switch, and /aucz replicate switches when asked.
+scenario("summary-mode full scan explains how to switch", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS, prices = PRICES,
+  })
+  g.login()
+  g.printed = {}
+  g.summaryScan()
+  g.runTimers()
+  local said = table.concat(g.printed, "\n")
+  check(said:find("summary", 1, true) ~= nil and said:find("/aucz replicate", 1, true) ~= nil, "explains the summary scan: " .. said)
+  local market = g.env.AuctioniserDB.market.auctionator and g.env.AuctioniserDB.market.auctionator["Stonemere-Alliance"]
+  check(market == nil or market.listings == nil, "nothing recorded from a summary scan")
+  g.printed = {}
+  g.slash("status")
+  check(table.concat(g.printed, "\n"):find("summary mode", 1, true) ~= nil, "status shows the scan mode")
+  eq(g.auctionatorConfig.replicate_scan_3, false, "Auctionator's setting untouched until asked")
+  g.printed = {}
+  g.slash("replicate")
+  eq(g.auctionatorConfig.replicate_scan_3, true, "/aucz replicate turns on the replicate scan")
+  check(g.printed[1]:find("replicate mode", 1, true) ~= nil, "says so: " .. g.printed[1])
+  g.printed = {}
+  g.slash("status")
+  check(table.concat(g.printed, "\n"):find("replicate mode (lists every auction)", 1, true) ~= nil, "status shows replicate")
+  g.slash("replicate off")
+  eq(g.auctionatorConfig.replicate_scan_3, false, "/aucz replicate off undoes it")
+  noErrors(g)
+end)
+
 -- A scan in a shape we can't read says what it looked like, so it can be reported.
 scenario("unreadable full scan is described", function()
   local g = W.newGame({

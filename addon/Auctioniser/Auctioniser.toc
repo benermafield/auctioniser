@@ -2,7 +2,7 @@
 ## Title: Auctioniser
 ## Notes: Flipping and selling recommendations from your Auctionator scans, plus an export for the Auctioniser website. Type /aucz.
 ## Author: Auctioniser
-## Version: 0.4.1
+## Version: 0.4.2
 ## SavedVariables: AuctioniserDB
 ## OptionalDeps: Auctionator
 ## X-Website: https://benermafield.github.io/auctioniser/

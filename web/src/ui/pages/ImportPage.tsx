@@ -89,8 +89,8 @@ export function ImportPage() {
             <b>Auctionator</b> for prices.
           </List.Item>
           <List.Item>
-            Log in, open your bank and mailbox so they're recorded, and run an Auctionator <b>Full Scan</b> at
-            the Auction House (flipping recommendations need it).
+            Log in, open your bank and mailbox so they're recorded. Type <Code>/aucz replicate</Code> once,
+            then run an Auctionator <b>Full Scan</b> at the Auction House (flipping recommendations need it).
           </List.Item>
           <List.Item>
             Type <Code>/aucz export</Code>, then <Code>/reload</Code> (or log out). The game only writes the

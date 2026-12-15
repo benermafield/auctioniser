@@ -1,6 +1,6 @@
 # The Auctioniser addon
 
-> Status: **v0.4.1 written, not yet fully tested in the real game.** It passes the simulated-client tests in `addon/tests/`. Items marked *unverified* below still need checking in game (see the [in-game checklist](#in-game-test-checklist)).
+> Status: **v0.4.2 written, not yet fully tested in the real game.** It passes the simulated-client tests in `addon/tests/`. Items marked *unverified* below still need checking in game (see the [in-game checklist](#in-game-test-checklist)).
 
 ## Purpose
 
@@ -84,6 +84,7 @@ Decision records: [ADR-0007](decisions/0007-auctionator-price-source.md), [ADR-0
 
 - Isolated in `Sources/`. We **call** Auctionator in-game and never read its saved files ([ADR-0003](decisions/0003-export-via-savedvariables.md)). Data comes from Auctionator's scans. Our own AH queries happen only when buying (see below), and go through Auctionator's request queue (`Auctionator.AH.Queue`) when it has one.
 - **Full Scan:** when the player runs Auctionator's Full Scan, `AuctionatorScan.lua` gets every auction through Auctionator's EventBus. It stores, per item, the price ladder (cheapest 30 unit prices with quantity and auction count), buyable quantity, distinct other sellers (count only) and units listed by the account's own characters. It also reads each scanned item's price history. A big auction house has well over 100,000 auctions, so all this is spread over frames (`ns.StartJob`, about 8 ms a frame): done in one go, the game stops the script for running too long. Chat says "reading Auctionator's full scan (N auctions)..." when the scan arrives and "recorded a full scan…" when it's stored. If recording fails, the error is said in chat and the scan is kept in memory, so `/aucz rescan` can try again without waiting for another scan. If nothing in the scan could be read, chat describes its first entry so it can be reported.
+- **Replicate mode needed:** on the modern auction house, Auctionator's Full Scan button runs a **summary** scan unless its replicate option is on (`Auctionator.Config.Options.REPLICATE_SCAN`, labelled "Use alternate slower scan mode by default" under Options, Advanced). That option is **off by default**. A summary scan only has each item's lowest price and total quantity, and fires a different event (`IncrementalScan.Events.ScanComplete`). The addon listens for that too, but only to explain in chat that recommendations need the replicate scan. `/aucz replicate` turns the option on (`/aucz replicate off` undoes it). The addon never changes it unasked. `/aucz status` and the panel's no-scan message show the current mode. The replicate scan can be run once every 15 minutes.
 - **Price history:** `Auctionator.Database:GetPriceHistory(dbKey)`, with `dbKey` from `Auctionator.Utilities.DBKeyFromLink` (else the item ID). Up to 21 days, newest first.
 - Scan and history use Auctionator internals rather than its promised API: every call is checked and `pcall`'d, so a change in Auctionator means missing data, not errors.
 - For each item: `GetAuctionPriceByItemLink` (falling back to `…ByItemID`) gives the **lowest buyout when Auctionator last saw the item**. `GetAuctionAgeBy…` gives how many days old that price is. `IsAuctionDataExactBy…` says whether it's for this exact variant or a fallback.
@@ -144,6 +145,7 @@ See [recommendation-engine.md](recommendation-engine.md#in-game-port-and-parity)
 - `export`: refresh everything now, then tell the player to `/reload` and where the file is.
 - `status`: what's recorded for this character, how fresh it is, Auctionator status, stored full scans (and whether the last one failed), items still loading.
 - `rescan`: record the last full scan again, if recording it failed.
+- `replicate` / `replicate off`: turn Auctionator's replicate Full Scan mode on or off (see [Auctionator integration](#auctionator-integration)).
 
 **Errors:** the game hides Lua errors unless they're turned on (`/console scriptErrors 1`) or BugSack is installed. So the addon also says each distinct error once in chat (`ns.ReportError`), as well as passing it to the game's error handler.
 - `help` (or anything else): the list of commands.
@@ -152,7 +154,7 @@ See [recommendation-engine.md](recommendation-engine.md#in-game-port-and-parity)
 
 **Simulated client:** `lua5.1 addon/tests/run.lua` (from the repo root).
 - `addon/tests/wowmock.lua` is a small fake WoW client: game APIs, events, timers, bags, bank, mail, AH, Auctionator (with its argument type checks). It loads the addon files listed in the TOC into a fresh environment for each scenario.
-- `addon/tests/run.lua` holds the scenarios: a full session (including a Full Scan) plus an alt's session, the neutral auction house, capped price ladders, a big scan spread over frames, a failed scan reported in chat and retried with `/aucz rescan`, an unreadable scan, pruning, legacy APIs, no Auctionator + slash commands, Auctionator without the by-link functions, removing old Auctioneer data, a newer-schema file.
+- `addon/tests/run.lua` holds the scenarios: a full session (including a Full Scan) plus an alt's session, the neutral auction house, capped price ladders, a big scan spread over frames, a failed scan reported in chat and retried with `/aucz rescan`, an unreadable scan, a summary-mode scan and `/aucz replicate`, pruning, legacy APIs, no Auctionator + slash commands, Auctionator without the by-link functions, removing old Auctioneer data, a newer-schema file.
 - The mock's Auctionator also has the internals we use: EventBus, `FullScan.Events.ScanComplete` (`g.fullScan(auctions)` fires it), `Database:GetPriceHistory`, `Utilities.DBKeyFromLink`, `Constants.SCAN_DAY_0`, `AH.Queue` and `AH.GetItemKeyInfo`.
 - **UI widgets** are simulated too: `CreateFrame` returns widgets that allow only the methods the real client has for that widget type, and only known templates. A typo in UI code fails the tests. Layout isn't simulated.
 - **Purchases:** the mock's `C_AuctionHouse` has searches, commodity locks, purchases and `PlaceBid`. Purchases outside a click (`g.click(button)`) are recorded as blocked actions, and the tests fail on them.
@@ -180,6 +182,7 @@ Run on a real Forever client, then upload the file to the site:
 - [ ] Open AH: own auctions recorded. **Which event fires on Forever: `OWNED_AUCTIONS_UPDATED` or `AUCTION_OWNED_LIST_UPDATE`?**
 - [ ] With Auctionator installed and a full scan done: `/aucz export`, `/reload`, and prices appear on the site with sensible ages
 - [ ] A random-suffix item: does Auctionator give it its own price, or is it flagged "another variant"? Does its link use field 7 or bonus IDs (Q15)?
+- [ ] `/aucz replicate` first (Auctionator's Full Scan button runs a summary scan by default, which has no listings: 0.4.0 and 0.4.1 said nothing in that case). A summary scan now gets a chat message explaining this
 - [ ] Run an Auctionator **Full Scan**: chat says "reading Auctionator's full scan (N auctions)...", then "recorded a full scan: N auctions of M items" with sensible numbers, without the game freezing. `/aucz status` lists it. (0.4.0 said nothing on a real 38,000-item scan: fixed in 0.4.1 by spreading the work over frames and reporting errors in chat)
 - [ ] After the scan, `/reload` and upload: the Recommendations page shows flips. Spot-check one item's listings against the AH
 - [ ] Price history arrives (the flip's details show "Days of history" above 0). If not, `Auctionator.Database:GetPriceHistory` may have changed

@@ -488,10 +488,19 @@ function M.newGame(opts)
     -- events, the price database's daily history and DB keys from links.
     local listeners = {}
     local SCAN_COMPLETE = "full_scan_complete"
+    local SUMMARY_COMPLETE = "summary_scan_complete"
+    g.auctionatorConfig = { replicate_scan_3 = opts.replicateScan or false }
     env.Auctionator = {
       API = { v1 = v1 },
       Constants = { SCAN_DAY_0 = opts.scanDay0 },
       FullScan = { Events = { ScanComplete = SCAN_COMPLETE } },
+      IncrementalScan = { Events = { ScanComplete = SUMMARY_COMPLETE } },
+      -- Its settings: the Full Scan button runs the summary scan unless REPLICATE_SCAN is on (off by default).
+      Config = {
+        Options = { REPLICATE_SCAN = "replicate_scan_3" },
+        Get = function(key) return g.auctionatorConfig[key] end,
+        Set = function(key, value) g.auctionatorConfig[key] = value end,
+      },
       EventBus = {
         Register = function(self, listener, eventNames)
           assert(type(self) == "table" and type(listener.ReceiveEvent) == "function", "EventBus:Register(listener, events)")
@@ -537,6 +546,11 @@ function M.newGame(opts)
         raw[#raw + 1] = { replicateInfo = info, itemLink = a.link }
       end
       for _, l in ipairs(listeners[SCAN_COMPLETE] or {}) do l:ReceiveEvent(SCAN_COMPLETE, raw) end
+    end
+    -- Simulate Auctionator's summary-mode Full Scan finishing: browse results, lowest price per item.
+    function g.summaryScan()
+      local raw = { { itemKey = { itemID = 2589, itemLevel = 1, itemSuffix = 0, battlePetSpeciesID = 0 }, totalQuantity = 50, minPrice = 180 } }
+      for _, l in ipairs(listeners[SUMMARY_COMPLETE] or {}) do l:ReceiveEvent(SUMMARY_COMPLETE, raw) end
     end
   end
   env.GetRealZoneText = function() return opts.zone and opts.zone[1] or "Stormwind City" end

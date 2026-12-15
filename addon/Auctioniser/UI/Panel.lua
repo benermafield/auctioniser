@@ -241,6 +241,13 @@ local function renderNotes()
   setColour(widgets.notes, warn and WARNING or MUTED)
 end
 
+-- Auctionator's Full Scan in summary mode can't be used: say so where a scan is asked for.
+local function summaryWarning()
+  if ns.AuctionatorScan.ReplicateMode() ~= false then return "" end
+  return "\n\n|cffff5050Auctionator's Full Scan is in summary mode|r, which only has each item's lowest price. "
+    .. ns.AuctionatorScan.SWITCH_HELP
+end
+
 -- The big message in the list when there's nothing to show.
 local function emptyMessage()
   if state.running then return "" end
@@ -249,10 +256,10 @@ local function emptyMessage()
     if n.code == "no-scan" then
       return "No Auctionator Full Scan for " .. (state.house or "this auction house") .. " yet.\n\n"
         .. "Open the Auction House, click Auctionator's Full Scan button and wait for it to finish (a minute or so). "
-        .. "This list updates by itself when the scan is recorded."
+        .. "This list updates by itself when the scan is recorded." .. summaryWarning()
     end
     if n.code == "stale-scan" then
-      return n.message .. "\n\nOpen the Auction House and run Auctionator's Full Scan again."
+      return n.message .. "\n\nOpen the Auction House and run Auctionator's Full Scan again." .. summaryWarning()
     end
   end
   if result and #result.recommendations == 0 then

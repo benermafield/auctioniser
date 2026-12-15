@@ -1,6 +1,6 @@
 
 AuctioniserDB = {
-	["addonVersion"] = "0.4.1",
+	["addonVersion"] = "0.4.2",
 	["characters"] = {
 		["Mulebank-Stonemere"] = {
 			["class"] = "WARRIOR",

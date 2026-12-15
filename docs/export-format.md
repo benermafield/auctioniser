@@ -1,6 +1,6 @@
 # Export format specification
 
-> Status: **schemaVersion 1, written by addon v0.4.1** (not yet confirmed against the real game). 0.3.0 added full-scan listings and price history as optional fields, and 0.4.0 added the optional `settings` field (no version bump: [rule 2](#design-rules)). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
+> Status: **schemaVersion 1, written by addon v0.4.2** (not yet confirmed against the real game). 0.3.0 added full-scan listings and price history as optional fields, and 0.4.0 added the optional `settings` field (no version bump: [rule 2](#design-rules)). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
 
 This is the contract between the addon (writer) and the website (reader). Sample files that conform to it live in `fixtures/` and are used by the site's tests.
 

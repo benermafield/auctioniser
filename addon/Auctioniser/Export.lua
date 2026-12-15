@@ -109,6 +109,12 @@ local function status()
     ns.Print(string.format("  Auctionator prices: %d items, read %s", n, age(market and market.collectedAt)))
   end
   local scan = ns.AuctionatorScan
+  local replicate = scan.ReplicateMode()
+  if replicate == false then
+    ns.Print("  Auctionator's Full Scan: |cffff5050summary mode|r (recommendations need replicate mode: type /aucz replicate)")
+  elseif replicate then
+    ns.Print("  Auctionator's Full Scan: replicate mode (lists every auction)")
+  end
   if scan.busy then
     ns.Print("  full scan: reading one now...")
   elseif scan.HasFailed() then
@@ -147,6 +153,7 @@ local function help()
   ns.Print("  /aucz export – refresh everything and explain how to upload")
   ns.Print("  /aucz status – show what has been recorded and how fresh it is")
   ns.Print("  /aucz rescan – try recording the last full scan again, if it failed")
+  ns.Print("  /aucz replicate – make Auctionator's Full Scan list every auction (/aucz replicate off to undo)")
   ns.Print("  /aucz help – this list")
 end
 
@@ -158,6 +165,21 @@ SlashCmdList.AUCTIONISER = function(msg)
     export()
   elseif cmd == "status" then
     status()
+  elseif cmd == "replicate" then
+    local off = (msg or ""):lower():match("^%s*%S+%s+(%S+)") == "off"
+    if ns.AuctionatorScan.ReplicateMode() == nil then
+      ns.Print("this Auctionator has no scan mode setting: its Full Scan already lists every auction.")
+    elseif ns.AuctionatorScan.SetReplicateMode(not off) then
+      if off then
+        ns.Print("Auctionator's Full Scan is back to its summary mode (recommendations can't use it).")
+      else
+        ns.Print("Auctionator's Full Scan now uses its replicate mode, which lists every auction. "
+          .. "Run Full Scan at the auction house (Auctionator allows one every 15 minutes). /aucz replicate off undoes this.")
+      end
+      if ns.Panel then ns.Panel.Render() end
+    else
+      ns.Print("couldn't change Auctionator's setting: in its options, Advanced, tick \"Use alternate slower scan mode by default\".")
+    end
   elseif cmd == "rescan" then
     if not ns.AuctionatorScan.Retry() then
       ns.Print("no failed full scan to retry. Run Auctionator's Full Scan at the auction house.")

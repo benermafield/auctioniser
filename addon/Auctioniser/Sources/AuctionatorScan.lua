@@ -207,6 +207,46 @@ function Scan.Retry()
   return true
 end
 
+---------------------------------------------------------------------------
+-- Auctionator's two kinds of Full Scan (modern auction house). Its Full Scan button runs the
+-- "summary" scan unless its REPLICATE_SCAN option is on (Options > Advanced: "Use alternate
+-- slower scan mode by default"), and that option is off by default. A summary scan only has each
+-- item's lowest price and total quantity; flipping needs every listing, which only the
+-- "replicate" scan gives. So when a summary scan finishes we say how to switch, and
+-- /aucz replicate switches it when the player asks.
+---------------------------------------------------------------------------
+local function replicateOption()
+  local config = type(Auctionator) == "table" and Auctionator.Config
+  local options = type(config) == "table" and config.Options
+  local key = type(options) == "table" and options.REPLICATE_SCAN
+  if not key or type(config.Get) ~= "function" then return nil end
+  return config, key
+end
+
+-- true / false, or nil when this Auctionator has no such option (e.g. the classic auction house,
+-- whose Full Scan always lists every auction).
+function Scan.ReplicateMode()
+  local config, key = replicateOption()
+  if not config then return nil end
+  local ok, on = pcall(config.Get, key)
+  if not ok then return nil end
+  return on and true or false
+end
+
+function Scan.SetReplicateMode(on)
+  local config, key = replicateOption()
+  if not config or type(config.Set) ~= "function" then return false end
+  return (pcall(config.Set, key, on and true or false))
+end
+
+Scan.SWITCH_HELP = "Type /aucz replicate to switch it (or in Auctionator's options: Advanced, "
+  .. "\"Use alternate slower scan mode by default\"), then run Full Scan again."
+
+function Scan.OnSummaryScan()
+  ns.Print("Auctionator ran a |cffffff00summary|r scan, which only has each item's lowest price. "
+    .. "Recommendations need its |cffffff00replicate|r scan, which lists every auction. " .. Scan.SWITCH_HELP)
+end
+
 -- Listen to Auctionator's EventBus once everything has loaded.
 ns.OnReady(function()
   local a = Auctionator
@@ -214,13 +254,19 @@ ns.OnReady(function()
   local events = type(a.FullScan) == "table" and a.FullScan.Events
   local complete = type(events) == "table" and events.ScanComplete
   if not complete then return end
+  local incremental = type(a.IncrementalScan) == "table" and type(a.IncrementalScan.Events) == "table"
+    and a.IncrementalScan.Events.ScanComplete
   local listener = {}
   function listener:ReceiveEvent(event, rawScan)
-    if event ~= complete then return end
-    local ok, err = pcall(Scan.OnFullScan, rawScan)
+    local ok, err = true, nil
+    if event == complete then
+      ok, err = pcall(Scan.OnFullScan, rawScan)
+    elseif incremental and event == incremental then
+      ok, err = pcall(Scan.OnSummaryScan)
+    end
     if not ok then ns.ReportError("couldn't record the full scan", err) end
   end
-  local ok, err = pcall(a.EventBus.Register, a.EventBus, listener, { complete })
+  local ok, err = pcall(a.EventBus.Register, a.EventBus, listener, incremental and { complete, incremental } or { complete })
   if ok then
     Scan.listening = true
   else

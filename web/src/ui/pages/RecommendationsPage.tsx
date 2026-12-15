@@ -196,7 +196,11 @@ export function RecommendationsPage() {
       {needsScan ? (
         <Alert color="blue" icon={<IconInfoCircle />} title="This strategy needs an Auctionator Full Scan">
           <List size="sm" type="ordered">
-            <List.Item>Update the Auctioniser addon to version 0.3.0 or later.</List.Item>
+            <List.Item>Update the Auctioniser addon to version 0.4.2 or later.</List.Item>
+            <List.Item>
+              Type <code>/aucz replicate</code> once. Auctionator's Full Scan button otherwise runs a summary
+              scan, which only has each item's lowest price.
+            </List.Item>
             <List.Item>
               At the auction house, run an Auctionator <b>Full Scan</b>. Auctioniser says "recorded a full
               scan" in chat when it's done.
