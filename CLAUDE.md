@@ -13,7 +13,7 @@ It has two parts that live in this one repo:
 
 ## Current status
 
-**Phase 0: planning.** No code yet. Most technical choices are *proposed*, not final. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+**Phase 1: site walking skeleton.** The site can import export files (sample fixtures for now), store them locally, merge characters, and show items and stored files. There's no addon or recommendation code yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
 
 ## Documentation map
 
@@ -53,7 +53,22 @@ It has two parts that live in this one repo:
 
 ## Commands
 
-_None yet: the web app and addon haven't been scaffolded. Add build/test/lint commands here when they exist._
+Site (run in `web/`, Node 22+):
+
+| Command | What it does |
+|---|---|
+| `npm ci` | Install dependencies |
+| `npm run dev` | Dev server at http://localhost:5173/auctioniser/ |
+| `npm test` | Unit tests (Vitest, core logic against `fixtures/`) |
+| `npm run lint` | ESLint + Prettier check (`npm run format` to fix formatting) |
+| `npm run typecheck` | TypeScript check |
+| `npm run build` | Typecheck + production build to `web/dist` |
+
+Before committing site changes, run `npm run lint && npm run typecheck && npm test`. CI (`.github/workflows/site.yml`) runs the same checks plus a build on every PR, and deploys to GitHub Pages on `main`.
+
+Addon packaging: `scripts/package-addon.sh <out-dir>` zips `addon/Auctioniser` (CI does this; it's skipped until the addon exists).
+
+**Cloud sessions:** if `npm install` hangs or can't resolve `registry.npmjs.org`, run it with `npm_config_noproxy=localhost NO_PROXY=localhost no_proxy=localhost` so npm goes through the session proxy.
 
 ## Git
 

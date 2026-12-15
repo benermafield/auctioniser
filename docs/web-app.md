@@ -27,11 +27,11 @@
 
 | Route | Purpose |
 |---|---|
-| `#/` Home / Import | What this is, **download the addon**, step-by-step instructions, "where is my file?" help, file drop zone (several files allowed). |
-| `#/items` Items | Every item for the selected character, or all characters: name (quality colour), count per location and per character, vendor price, market value, status (candidate / excluded + reason). Search, sort, filter. **Blacklist toggle per row.** |
-| `#/recommendations` Recommendations | Character selector, **strategy picker**, auto-generated **settings form**. Results table: item, action, stacks × size, bid/buyout, duration, expected net, confidence, reasons. Totals at the top. Blacklist toggle per row. |
+| `#/` Home / Import | What this is, **download the addon**, step-by-step instructions, "where is my file?" help, file drop zone (several files allowed), and a **"try it with sample data"** button that imports the fixtures. |
+| `#/items` Items | Every item for the selected character, or all characters: name (quality colour), count per location and per character, vendor price, market value, lowest buyout, data age. Search, sort. *To come:* status (candidate / excluded + reason), **blacklist toggle per row.** |
+| `#/recommendations` Recommendations *(not built yet)* | Character selector, **strategy picker**, auto-generated **settings form**. Results table: item, action, stacks × size, bid/buyout, duration, expected net, confidence, reasons. Totals at the top. Blacklist toggle per row. |
 | `#/data` Local data | The **import library** (see below): stored files, their details, download/export/delete/clear. |
-| `#/settings` Settings | Blacklist management, export/import prefs. |
+| `#/settings` Settings | Blacklist management, export/import prefs. *(Not built yet.)* |
 
 ## Local data (import library)
 
@@ -43,6 +43,7 @@ interface ImportRecord {
   fileName: string;
   sizeBytes: number;
   importedAt: number;            // when uploaded (Unix seconds)
+  contentHash: string;           // SHA-256 of rawText, to skip re-uploads of the same file
   rawText: string;               // the original file, byte-for-byte as text
   summary: {                     // read at upload time, for listing without re-parsing
     schemaVersion: number;

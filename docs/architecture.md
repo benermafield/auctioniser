@@ -51,12 +51,19 @@ The site has a **core** (pure TypeScript, no DOM, no UI framework) and a **UI** 
 
 ```
 web/src/core/
-├── import/        Read the uploaded file; parse Lua SavedVariables into plain JS data.
-├── schema/        Raw export types for each schemaVersion; validation; migrations vN → vN+1.
+├── import/        Lua SavedVariables parser; loadExport() (parse → envelope check → migrate →
+│                  normalise); createImportRecord() (summary + content hash).
+├── schema/        Version constants and migrations vN → vN+1; Reader helpers that validate
+│                  untrusted parsed data and collect issues instead of throwing.
 ├── model/         Normalised domain model used by everything downstream (Snapshot, Character,
-│                  Item, ItemStack, MarketData, …). Independent of the raw file layout.
+│                  ItemInfo, ItemStack, MarketData, …) and the normaliser that builds it,
+│                  validating as it goes. Independent of the raw file layout.
 ├── merge/         Combines the Snapshots of all stored files into one Dataset: newest data per
-│                  character and location wins, with provenance (ADR-0006).
+│                  character and location wins, with provenance (ADR-0006). libraryView turns
+│                  stored records into dataset + per-file status (in use / superseded / error).
+├── views/         Pure derivations for UI tables (e.g. item rows with per-location and
+│                  per-character counts). Testable without React.
+├── format/        Money (copper → g/s/c), dates, ages, byte sizes.
 ├── pricing/       Shared AH maths: deposit, AH cut, undercut helpers, money formatting.
 ├── filters/       Composable filters that decide which items are candidates (blacklist,
 │                  soulbound, min value, …).
@@ -66,7 +73,7 @@ web/src/core/
                    in-memory versions.
 
 web/src/ui/
-├── app state      Holds the import library, user prefs, chosen strategy; runs the pipeline.
+├── state/         AppData context: the import library, user prefs; runs the pipeline.
 ├── pages/         Import, Items, Recommendations, Local data, Settings, …
 └── components/    Tables, item cells, money display, strategy picker, auto-generated
                    param forms, …

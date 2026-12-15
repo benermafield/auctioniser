@@ -2,28 +2,29 @@
 
 Phases are ordered by dependency. Items inside a phase can be done in parallel. Tick things off as they land, and add or reshuffle freely. This is a plan, not a promise.
 
-## Phase 0: Planning ✅ (in progress)
+## Phase 0: Planning (mostly done)
 
 - [x] Repo docs structure, `CLAUDE.md`, architecture, initial ADRs
 - [x] Web stack chosen ([ADR-0005](decisions/0005-web-stack.md)). Local data library and multi-character design ([ADR-0006](decisions/0006-local-data-library.md))
 - [ ] Owner reviews docs and answers the high-priority [open questions](open-questions.md)
 - [ ] Accept or adjust ADR-0003 (export via SavedVariables)
 
-## Phase 1: Walking skeleton (site)
+## Phase 1: Walking skeleton (site), built, awaiting first deploy
 
 Goal: upload a hand-written fixture and see a table of items on the live Pages site.
 
-- [ ] Scaffold `web/` (Vite + TS + chosen UI framework, Vitest, ESLint/Prettier)
-- [ ] `fixtures/export-v1-basic.lua`: hand-written to match [export-format.md](export-format.md)
-- [ ] `core/import`: Lua SavedVariables parser (subset) + tests
-- [ ] `core/schema`: v1 types, validation, migration framework (even with one version)
-- [ ] `core/model`: normalisation to `Snapshot`
-- [ ] `core/merge`: merge Snapshots into a `Dataset` (newest per character/location, provenance)
-- [ ] `core/persistence`: import library in IndexedDB
-- [ ] UI: import page (several files), character selector, basic items table
-- [ ] UI: Local data page: list, details, download original, delete, clear all
-- [ ] CI: lint/test/build on PRs. Deploy to Pages on `main`
-- [ ] Fill in the **Commands** section of `CLAUDE.md`
+- [x] Scaffold `web/` (Vite + TS + chosen UI framework, Vitest, ESLint/Prettier)
+- [x] `fixtures/export-v1-basic.lua`: hand-written to match [export-format.md](export-format.md)
+- [x] `core/import`: Lua SavedVariables parser (subset) + tests
+- [x] `core/schema`: v1 types, validation, migration framework (even with one version)
+- [x] `core/model`: normalisation to `Snapshot`
+- [x] `core/merge`: merge Snapshots into a `Dataset` (newest per character/location, provenance)
+- [x] `core/persistence`: import library in IndexedDB
+- [x] UI: import page (several files), character selector, basic items table
+- [x] UI: Local data page: list, details, download original, delete, clear all
+- [x] CI: lint/test/build on PRs. Deploy to Pages on `main` (`.github/workflows/site.yml`)
+- [ ] First successful deploy to Pages (needs this work merged to `main`)
+- [x] Fill in the **Commands** section of `CLAUDE.md`
 
 ## Phase 2: Addon MVP
 
@@ -50,7 +51,7 @@ Goal: a real exported file from the game loads on the site.
 - [ ] `core/filters`: filter framework, soulbound filter, blacklist filter
 - [ ] `core/persistence`: prefs in localStorage (versioned)
 - [ ] UI: blacklist toggles in Items and Recommendations, Settings page
-- [ ] Local data: export everything / import backup (files + prefs), clear superseded files
+- [x] Local data: export everything / import backup (files + prefs), clear superseded files
 
 ## Later / ideas backlog
 
