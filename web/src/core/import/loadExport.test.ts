@@ -32,6 +32,23 @@ describe('loadExport', () => {
     expect(r.ok).toBe(true);
   });
 
+  it('loads the file produced by the addon in the simulated client (addon/tests)', () => {
+    const r = loadExport(fixture('export-v1-addon-sim.lua'));
+    if (!r.ok) throw new Error(r.message);
+    expect(r.issues).toEqual([]);
+    const s = r.snapshot;
+    expect(s.client?.interfaceVersion).toBe(16001);
+    expect(s.characters.map((c) => c.key).sort()).toEqual(['Mulebank-Stonemere', 'Thandrel-Stonemere']);
+    const thandrel = s.characters.find((c) => c.name === 'Thandrel')!;
+    expect(Object.keys(thandrel.locations).sort()).toEqual(['bags', 'bank', 'mail']);
+    expect(thandrel.auctions?.items).toHaveLength(1);
+    expect(s.items['15215:1027']?.link).toContain('item:15215');
+    const market = s.markets[0]!;
+    expect(market.serverKey).toBe('Stonemere-Alliance');
+    expect(market.collectedAt).toBeGreaterThan(0);
+    expect(market.prices['2589']?.marketValue).toBe(210);
+  });
+
   it('rejects files that are not Auctioniser exports', () => {
     expect(loadExport('SomeOtherAddonDB = { ["a"] = 1 }')).toMatchObject({
       ok: false,

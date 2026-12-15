@@ -80,7 +80,8 @@ export function ImportPage() {
           Log in, scan the Auction House with Auctioneer, and open your bank and mailbox so they're recorded.
         </li>
         <li>
-          Type <code>/reload</code> (or log out). The game only writes the file at that point.
+          Type <code>/aucz export</code>, then <code>/reload</code> (or log out). The game only writes the
+          file at that point. <code>/aucz status</code> shows what's been recorded.
         </li>
         <li>Upload the file below. Upload one per WoW account: characters from all files are combined.</li>
       </ol>

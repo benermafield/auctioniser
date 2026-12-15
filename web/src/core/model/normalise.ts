@@ -61,6 +61,7 @@ export function normaliseV1(db: Obj): NormaliseResult {
     const info: ItemInfo = {
       itemKey,
       name: r.str(raw, 'name', path) ?? `Item ${itemKey}`,
+      link: r.str(raw, 'link', path),
       quality: r.num(raw, 'quality', path),
       itemLevel: r.num(raw, 'itemLevel', path),
       requiredLevel: r.num(raw, 'requiredLevel', path),
@@ -86,6 +87,8 @@ export function normaliseV1(db: Obj): NormaliseResult {
       source: 'auctioneer',
       serverKey,
       addonVersion: r.str(raw, 'addonVersion', path),
+      auctioneerServerKey: r.str(raw, 'auctioneerServerKey', path),
+      collectedAt: r.num(raw, 'collectedAt', path),
       lastScanAt: r.num(raw, 'lastScanAt', path),
       prices: {},
     };

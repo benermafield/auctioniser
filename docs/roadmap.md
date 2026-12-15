@@ -26,18 +26,21 @@ Goal: upload a hand-written fixture and see a table of items on the live Pages s
 - [ ] First successful deploy to Pages (needs this work merged to `main`)
 - [x] Fill in the **Commands** section of `CLAUDE.md`
 
-## Phase 2: Addon MVP
+## Phase 2: Addon MVP: written and tested in a simulated client, needs in-game testing
 
 Goal: a real exported file from the game loads on the site.
 
-- [ ] Investigate the Forever client: interface version, container/item APIs, AH API style
-- [ ] Investigate Auctioneer (Forever): which API gives market value / stats / scan data
-- [ ] Addon skeleton: TOC, core, slash commands, SavedVariables envelope
-- [ ] Collectors: character, bags, item info
-- [ ] Source: Auctioneer market values
-- [ ] Collectors: bank, mail, own auctions
-- [ ] CI: zip the addon into the site's `downloads/`. Download button on the site
+- [x] Investigate the Forever client: interface version, container/item APIs (AH API style still unverified)
+- [x] Investigate Auctioneer (Forever): market value via `GetMarketValue` (stats / scan data still open)
+- [x] Addon skeleton: TOC, core, slash commands, SavedVariables envelope
+- [x] Collectors: character, bags, item info
+- [x] Source: Auctioneer market values
+- [x] Collectors: bank, mail, own auctions
+- [x] CI: zip the addon into the site's `downloads/`. Download button on the site
+- [x] Simulated-client tests (`addon/tests/`) with a generated fixture checked by both addon and site tests
+- [ ] Run the [in-game test checklist](addon.md#in-game-test-checklist) on a real Forever client
 - [ ] Anonymised real export added to `fixtures/`
+- [ ] Auctioneer: current lowest buyout and per-stat values
 
 ## Phase 3: Recommendations
 

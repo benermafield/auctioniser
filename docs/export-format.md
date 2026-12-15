@@ -1,6 +1,6 @@
 # Export format specification
 
-> Status: **draft, schemaVersion 1 (unreleased)**. Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
+> Status: **schemaVersion 1, written by addon v0.1.0** (not yet confirmed against the real game). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
 
 This is the contract between the addon (writer) and the website (reader). Sample files that conform to it live in `fixtures/` and are used by the site's tests.
 
@@ -8,7 +8,7 @@ This is the contract between the addon (writer) and the website (reader). Sample
 
 WoW addons can't write arbitrary files. The only way to persist data is **SavedVariables**: global Lua tables that the game serialises to disk on logout, `/reload`, or exit. See [ADR-0003](decisions/0003-export-via-savedvariables.md).
 
-- **File:** `<WoW install>/_forever_/WTF/Account/<ACCOUNT>/SavedVariables/Auctioniser.lua` (the `_forever_` folder name comes from community guides and needs checking: see open questions)
+- **File:** `<WoW install>/_forever_/WTF/Account/<ACCOUNT>/SavedVariables/Auctioniser.lua` (Forever has its own `_forever_` folder, separate from Retail and Classic)
 - **Declared in the TOC as** `## SavedVariables: AuctioniserDB` (account-wide, so several characters can share one file)
 - **Contents:** a Lua assignment, `AuctioniserDB = { ... }`, with nested tables, strings, numbers, booleans.
 
@@ -41,7 +41,7 @@ AuctioniserDB = {
   exportedAt    = 1765800000,          -- time() of the most recent export update
 
   client = {
-    interfaceVersion = 0,              -- from GetBuildInfo(); real Forever value TBC
+    interfaceVersion = 16001,          -- from GetBuildInfo() (Forever 1.60.1)
     build            = "…",
     locale           = "enGB",
   },
@@ -78,18 +78,21 @@ AuctioniserDB = {
       name = "Linen Cloth", quality = 1, itemLevel = 5, requiredLevel = 0,
       classID = 7, subclassID = 5, maxStack = 20, vendorPrice = 13,  -- copper, per unit
       bindType = 0, icon = 132889,
+      link = "|cffffffff|Hitem:2589::::::::::::::|h[Linen Cloth]|h|r",  -- a link the addon saw (optional)
     },
   },
 
-  -- Market data, by source, then by AH ("serverKey", e.g. "Realm-Alliance"; exact form
-  -- follows how Auctioneer scopes its data, TBC). Only "auctioneer" exists in v1.
+  -- Market data, by source, then by AH. The AH key is "<realm>-<faction>", the same as the
+  -- site's serverKeyFor(character). Only "auctioneer" exists in v1.
   -- An export only refreshes the AH the current character is on; data for other AHs
   -- from earlier sessions is kept.
   market = {
     auctioneer = {
       ["Realm-Alliance"] = {
-        addonVersion = "…",
-        lastScanAt   = 1765790000,       -- if Auctioneer exposes it
+        addonVersion = "4.0.0",          -- Auctioneer's version
+        auctioneerServerKey = "Realm-Alliance",  -- AucAdvanced.GetFaction(), for reference
+        collectedAt  = 1765799000,       -- when the addon read these prices
+        lastScanAt   = 1765790000,       -- when Auctioneer last scanned, if exposed (not yet collected)
         prices = {
           ["2589"] = {
             marketValue = 210,           -- copper per unit, Auctioneer's market price
@@ -118,9 +121,11 @@ TBC = to be confirmed once we've looked at the actual Forever client and the Auc
 | `bound` | Soulbound items can't be auctioned. The site excludes them with reason "soulbound". |
 | `locations.*.updatedAt` | Lets the site warn about stale bank/mail data. |
 | `items[*].vendorPrice` | Needed for vendor-vs-auction decisions and for deposit calculation. |
-| `market.auctioneer[serverKey].prices` | The addon exports prices for every itemKey known across all characters in the file, for the AH the current character is on. Later it may add a configurable watch-list. |
+| `market.auctioneer[serverKey].prices` | Prices for every itemKey held by any character in the file who uses the same AH as the current character. Later it may add a configurable watch-list. |
+| `items` | Only items some character still holds. The addon prunes the rest on each refresh. |
 | `characters` | Every character on the account that has run the addon. The site also merges characters across several uploaded files (several WoW accounts): see [ADR-0006](decisions/0006-local-data-library.md). |
-| `stats` | Raw per-module output, so strategies can use richer data without an addon change. The exact shape depends on Auctioneer and is to be confirmed. |
+| `stats`, `current` | **Not collected yet** (addon v0.1.0 only exports `marketValue` and `seenCount`). |
+| `stats` (planned) | Raw per-module output, so strategies can use richer data without an addon change. The exact shape depends on Auctioneer and is to be confirmed. |
 
 ## Versioning and migrations
 

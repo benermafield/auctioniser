@@ -1,0 +1,19 @@
+## Interface: 16001
+## Title: Auctioniser
+## Notes: Records your items and Auctioneer prices for the Auctioniser website. Type /aucz for help.
+## Author: Auctioniser
+## Version: 0.1.0
+## SavedVariables: AuctioniserDB
+## OptionalDeps: Auc-Advanced
+## X-Website: https://benermafield.github.io/auctioniser/
+
+Core.lua
+Compat.lua
+ItemKey.lua
+Collectors/ItemInfo.lua
+Collectors/Character.lua
+Collectors/Containers.lua
+Collectors/Mail.lua
+Collectors/Auctions.lua
+Sources/Auctioneer.lua
+Export.lua

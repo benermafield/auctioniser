@@ -1,5 +1,5 @@
-# Lint, test and build the site on every PR and push to main.
-# On main, also package the addon (once it exists) and deploy to GitHub Pages.
+# Test the addon and the site on every push and PR.
+# On main, also package the addon into the site and deploy to GitHub Pages.
 name: Site
 
 on:
@@ -16,6 +16,16 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  addon:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: sudo apt-get update && sudo apt-get install -y lua5.1
+      - name: Syntax check
+        run: for f in $(find addon -name '*.lua'); do luac5.1 -p "$f"; done
+      - name: Addon tests (simulated client)
+        run: lua5.1 addon/tests/run.lua
+
   build:
     runs-on: ubuntu-latest
     defaults:
@@ -43,7 +53,7 @@ jobs:
 
   deploy:
     if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main'
-    needs: build
+    needs: [addon, build]
     runs-on: ubuntu-latest
     permissions:
       pages: write

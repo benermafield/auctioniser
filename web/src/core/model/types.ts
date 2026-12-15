@@ -22,6 +22,8 @@ export type LocationId = StackLocation | 'auctions';
 export interface ItemInfo {
   itemKey: ItemKey;
   name: string;
+  /** An item link the addon saw for this item (used for price lookups in game). */
+  link?: string;
   /** 0 poor, 1 common, 2 uncommon, 3 rare, 4 epic, 5 legendary, … */
   quality?: number;
   itemLevel?: number;
@@ -79,6 +81,11 @@ export interface MarketData {
   source: 'auctioneer';
   serverKey: ServerKey;
   addonVersion?: string;
+  /** Auctioneer's own name for this auction house, for reference. */
+  auctioneerServerKey?: string;
+  /** When the addon read these prices from Auctioneer. */
+  collectedAt?: UnixSeconds;
+  /** When Auctioneer last scanned the AH, if it tells us. */
   lastScanAt?: UnixSeconds;
   prices: Record<ItemKey, MarketPrice>;
 }

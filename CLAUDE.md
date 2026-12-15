@@ -13,7 +13,7 @@ It has two parts that live in this one repo:
 
 ## Current status
 
-**Phase 1: site walking skeleton.** The site can import export files (sample fixtures for now), store them locally, merge characters, and show items and stored files. There's no addon or recommendation code yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+**Phase 2: addon MVP.** The site imports export files, stores them locally, merges characters, and shows items and stored files. The addon (v0.1.0) collects bags, bank, mail, own auctions and Auctioneer prices. It's tested in a simulated client but **not yet in the real game**. No recommendation code yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
 
 ## Documentation map
 
@@ -66,7 +66,15 @@ Site (run in `web/`, Node 22+):
 
 Before committing site changes, run `npm run lint && npm run typecheck && npm test`. CI (`.github/workflows/site.yml`) runs the same checks plus a build on every PR, and deploys to GitHub Pages on `main`.
 
-Addon packaging: `scripts/package-addon.sh <out-dir>` zips `addon/Auctioniser` (CI does this; it's skipped until the addon exists).
+Addon (run from the repo root, needs `lua5.1`; in cloud sessions `apt-get install -y lua5.1`):
+
+| Command | What it does |
+|---|---|
+| `lua5.1 addon/tests/run.lua` | Addon tests in a simulated WoW client; also checks `fixtures/export-v1-addon-sim.lua` is current |
+| `lua5.1 addon/tests/run.lua --update` | Regenerate that fixture after an intended change (review the diff, then run the site tests too) |
+| `scripts/package-addon.sh <out-dir>` | Zip the addon + write `latest.json` (CI does this on deploy) |
+
+The addon must stay Lua 5.1 (no `goto`, `//`, bitwise operators). Release a new addon version by bumping `## Version:` in `addon/Auctioniser/Auctioniser.toc`.
 
 **Cloud sessions:** if `npm install` hangs or can't resolve `registry.npmjs.org`, run it with `npm_config_noproxy=localhost NO_PROXY=localhost no_proxy=localhost` so npm goes through the session proxy.
 
@@ -74,4 +82,4 @@ Addon packaging: `scripts/package-addon.sh <out-dir>` zips `addon/Auctioniser` (
 
 - `main` is the default branch. Every push to `main` deploys the site to GitHub Pages.
 - **Commit and push straight to `main`. No pull requests**, unless the owner says otherwise for a particular change.
-- Because `main` deploys immediately, run the site checks (see Commands) before every push that touches `web/`.
+- Because `main` deploys immediately, run the checks (see Commands) before every push: site checks if `web/` changed, addon tests if `addon/` or `fixtures/` changed.
