@@ -2,7 +2,7 @@
 ## Title: Auctioniser
 ## Notes: Records your items and Auctionator prices for the Auctioniser website. Type /aucz for help.
 ## Author: Auctioniser
-## Version: 0.2.0
+## Version: 0.3.0
 ## SavedVariables: AuctioniserDB
 ## OptionalDeps: Auctionator
 ## X-Website: https://benermafield.github.io/auctioniser/
@@ -16,4 +16,5 @@ Collectors/Containers.lua
 Collectors/Mail.lua
 Collectors/Auctions.lua
 Sources/Auctionator.lua
+Sources/AuctionatorScan.lua
 Export.lua

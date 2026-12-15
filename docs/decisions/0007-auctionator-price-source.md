@@ -1,6 +1,6 @@
 # ADR-0007: Auctionator is the price source (replacing Auctioneer)
 
-- **Status:** Accepted
+- **Status:** Accepted. Amended by [ADR-0009](0009-auctionator-scan-and-history.md): the addon also reads Auctionator's Full Scan event and price history
 - **Date:** 2026-12-15
 
 ## Context

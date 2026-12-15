@@ -38,6 +38,9 @@ end
 ---   owned = { { link, itemID, count, bid, buyout, timeLeft, status } }
 ---   prices = { [itemKey] = { price, ageDays, exact } }  -- Auctionator; nil = not installed
 ---   auctionatorIdOnly = true   -- simulate an Auctionator without the ...ByItemLink functions
+---   history = { [dbKey] = { { rawDay, minSeen, available }, ... } }  -- Auctionator.Database
+---   scanDay0 = Auctionator.Constants.SCAN_DAY_0
+---   zone = { real, sub }       -- for neutral auction house detection
 ---   api = "modern" | "legacy"
 ---   savedDB = previous AuctioniserDB (as if loaded from disk)
 ---   now = start time
@@ -203,8 +206,53 @@ function M.newGame(opts)
       v1.GetAuctionAgeByItemLink = byLink(2)
       v1.IsAuctionDataExactByItemLink = byLink(3)
     end
-    env.Auctionator = { API = { v1 = v1 } }
+    -- Internals other addons rely on (not part of API v1): the EventBus with Full Scan
+    -- events, the price database's daily history and DB keys from links.
+    local listeners = {}
+    local SCAN_COMPLETE = "full_scan_complete"
+    env.Auctionator = {
+      API = { v1 = v1 },
+      Constants = { SCAN_DAY_0 = opts.scanDay0 },
+      FullScan = { Events = { ScanComplete = SCAN_COMPLETE } },
+      EventBus = {
+        Register = function(self, listener, eventNames)
+          assert(type(self) == "table" and type(listener.ReceiveEvent) == "function", "EventBus:Register(listener, events)")
+          for _, e in ipairs(eventNames) do
+            listeners[e] = listeners[e] or {}
+            table.insert(listeners[e], listener)
+          end
+        end,
+      },
+      Utilities = {
+        DBKeyFromLink = function(link, callback)
+          assert(type(link) == "string" and type(callback) == "function", "DBKeyFromLink(link, callback)")
+          callback({ keyOf(link):match("^(%d+)") })
+        end,
+      },
+      Database = {
+        GetPriceHistory = function(self, dbKey)
+          assert(type(self) == "table" and type(dbKey) == "string", "Database:GetPriceHistory(dbKey)")
+          g.historyQueries = (g.historyQueries or 0) + 1
+          local out = {}
+          for _, h in ipairs((opts.history or {})[dbKey] or {}) do
+            out[#out + 1] = { rawDay = h[1], minSeen = h[2], maxSeen = h[2], available = h[3], date = "?" }
+          end
+          return out
+        end,
+      },
+    }
+    -- Simulate an Auctionator Full Scan finishing. auctions: { { itemID, count, buyout, owner, name, quality } }
+    function g.fullScan(auctions)
+      local raw = {}
+      for _, a in ipairs(auctions) do
+        local info = { a.name or "?", 0, a.count, a.quality or 1, true, 1, 0, 1, 0, a.buyout or 0, 0, false, nil, a.owner, a.owner, 0, a.itemID, true }
+        raw[#raw + 1] = { replicateInfo = info, itemLink = a.link }
+      end
+      for _, l in ipairs(listeners[SCAN_COMPLETE] or {}) do l:ReceiveEvent(SCAN_COMPLETE, raw) end
+    end
   end
+  env.GetRealZoneText = function() return opts.zone and opts.zone[1] or "Stormwind City" end
+  env.GetSubZoneText = function() return opts.zone and opts.zone[2] or "Trade District" end
 
   env.AuctioniserDB = opts.savedDB
 

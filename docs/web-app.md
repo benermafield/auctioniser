@@ -1,6 +1,6 @@
 # The Auctioniser website
 
-> Status: **built: Import, Items and Local data pages**. Stack: [ADR-0005](decisions/0005-web-stack.md), UI library: [ADR-0008](decisions/0008-mantine-ui-library.md). Local data: [ADR-0006](decisions/0006-local-data-library.md).
+> Status: **built: Import, Items, Recommendations and Local data pages**. Stack: [ADR-0005](decisions/0005-web-stack.md), UI library: [ADR-0008](decisions/0008-mantine-ui-library.md). Local data: [ADR-0006](decisions/0006-local-data-library.md).
 
 ## Constraints
 
@@ -29,7 +29,7 @@
 |---|---|
 | `#/` Home / Import | What this is, **download the addon**, step-by-step instructions, "where is my file?" help, file drop zone (several files allowed), and a **"try it with sample data"** button that imports the fixtures. |
 | `#/items` Items | Every item for the selected character, or all characters: name (quality colour), count per location and per character, vendor price, Auctionator price (lowest buyout) and its age, value of all copies, data age. Search, sort. *To come:* status (candidate / excluded + reason), **blacklist toggle per row.** |
-| `#/recommendations` Recommendations *(not built yet)* | Character selector, **strategy picker**, auto-generated **settings form**. Results table: item, action, stacks × size, bid/buyout, duration, expected net, confidence, reasons. Totals at the top. Blacklist toggle per row. |
+| `#/recommend` Recommendations | For the selected character (and auction house, when there's data for the neutral one too): **strategy picker** with description, **settings form generated from the strategy's params** (saved per strategy, reset to defaults), gold / budget / planned / expected profit / scan age, the strategy's notes, and a results table (buy quantity, pay at most, cost, sell at, profit, return, confidence, warning badges). Click a row for the reasons, the numbers and the listings to buy. Over-budget results are hidden behind a switch. If the strategy needs a full scan and there isn't one, it explains how to get one. *To come:* blacklist toggle per row. |
 | `#/data` Local data | The **import library** (see below): stored files, their details, download/export/delete/clear. |
 | `#/settings` Settings | Blacklist management, export/import prefs. *(Not built yet.)* |
 
@@ -77,6 +77,7 @@ interface AppState {
   library: ImportRecord[];                  // persisted (IndexedDB)
   prefs: UserPrefs;                         // persisted (localStorage)
   activeCharacter: CharacterKey | 'all';    // persisted in prefs
+  // also in prefs: strategyId, strategyParams (per strategy, only changed values), auctionHouse
 }
 
 interface UserPrefs {

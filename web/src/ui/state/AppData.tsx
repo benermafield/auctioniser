@@ -28,6 +28,7 @@ export interface AppData {
   /** The selected character, falling back to the most recently updated one. */
   activeCharacter: CharacterKey | 'all' | null;
   setActiveCharacter(key: CharacterKey | 'all'): void;
+  updatePrefs(change: Partial<UserPrefs>): void;
   addFiles(files: { name: string; text: string }[]): Promise<FileResult[]>;
   deleteRecord(id: string): Promise<void>;
   deleteRecords(ids: string[]): Promise<void>;
@@ -183,6 +184,7 @@ export function AppDataProvider({ children }: { children: ReactNode }) {
     prefs,
     activeCharacter,
     setActiveCharacter: (key) => updatePrefs({ activeCharacter: key }),
+    updatePrefs,
     addFiles,
     deleteRecord,
     deleteRecords,

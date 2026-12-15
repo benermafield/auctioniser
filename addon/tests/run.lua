@@ -47,6 +47,7 @@ local ITEMS = {
   ["15215:1027"] = { name = "Mighty Rod of the Owl", quality = 2, itemLevel = 58, requiredLevel = 53, maxStack = 1, sellPrice = 9847, classID = 2, subclassID = 19, bindType = 2, icon = 135474 },
   ["6948"] = { name = "Hearthstone", quality = 1, itemLevel = 1, requiredLevel = 0, maxStack = 1, sellPrice = 0, classID = 15, subclassID = 0, bindType = 1, icon = 134414 },
   ["4338"] = { name = "Mageweave Cloth", quality = 1, itemLevel = 40, requiredLevel = 0, maxStack = 20, sellPrice = 250, classID = 7, subclassID = 5, bindType = 0, icon = 132892 },
+  ["13468"] = { name = "Black Lotus", quality = 2, itemLevel = 60, requiredLevel = 0, maxStack = 20, sellPrice = 1000, classID = 7, subclassID = 9, bindType = 0, icon = 134215 },
 }
 local L = {
   linen = W.link(2589, "Linen Cloth"),
@@ -64,6 +65,26 @@ local PRICES = {
   ["15215"] = { 139900.4, 3 }, -- only the base item: the "of the Owl" variant falls back to this
   ["4338"] = { 1100, 2 },
 }
+-- Auctionator's daily history: { day, lowest, available }. Day 4001 is "today" for SCAN_DAY_0.
+local SCAN_DAY_0 = 1420070400
+local HISTORY = {
+  ["2589"] = { { 4001, 180, 50 }, { 4000, 190, 80 }, { 3999, 210, 65 } },
+  ["14047"] = { { 3999, 1700 }, { 4000, 1795, 25 } },
+  ["13468"] = { { 4001, 1000000, 1 } },
+}
+-- One Full Scan: { itemID, count, buyout (whole auction), owner, name, quality }
+local SCAN = {
+  { itemID = 2589, count = 20, buyout = 3600, owner = "Bob", name = "Linen Cloth" },
+  { itemID = 2589, count = 20, buyout = 3600, owner = "Bob", name = "Linen Cloth" },
+  { itemID = 2589, count = 10, buyout = 2000, owner = "Cat", name = "Linen Cloth" },
+  { itemID = 2589, count = 20, buyout = 4000, owner = "Thandrel", name = "Linen Cloth" }, -- ours
+  { itemID = 2589, count = 20, buyout = 4000, owner = "Mulebank", name = "Linen Cloth" }, -- an alt's
+  { itemID = 2589, count = 5, buyout = 0, owner = "Dan", name = "Linen Cloth" },          -- bid only
+  { itemID = 14047, count = 20, buyout = 35900, owner = "Eve", name = "Runecloth" },
+  { itemID = 14047, count = 5, buyout = 9500, owner = "Eve", name = "Runecloth" },
+  { itemID = 13468, count = 1, buyout = 900000, owner = "Fay", name = "Black Lotus", quality = 2 },
+  { itemID = 12363, count = 1, buyout = 150000, name = "Arcane Crystal", quality = 2 },      -- not cached, owner unknown
+}
 
 local function mainGame(savedDB, apiKind)
   return W.newGame({
@@ -73,6 +94,8 @@ local function mainGame(savedDB, apiKind)
     items = ITEMS,
     uncached = { [8846] = true },
     prices = PRICES,
+    history = HISTORY,
+    scanDay0 = SCAN_DAY_0,
     bags = {
       [0] = { size = 16, [1] = { itemID = 2589, count = 20, link = L.linen }, [2] = { itemID = 2589, count = 7, link = L.linen },
         [3] = { itemID = 15215, count = 1, link = L.rod }, [4] = { itemID = 6948, count = 1, link = L.hearth, bound = true } },
@@ -141,6 +164,28 @@ scenario("main session + alt session (modern API)", function()
   eq(#c.auctions.items, 1, "one active auction")
   eq(c.auctions.items[1].buyout, 6000, "auction buyout")
 
+  -- Auctionator Full Scan: every listing, summarised per item
+  db.characters["Mulebank-Stonemere"] = { name = "Mulebank", realm = "Stonemere", locations = {} } -- an alt seen earlier
+  g.fullScan(SCAN)
+  g.runTimers()
+  db.characters["Mulebank-Stonemere"] = nil
+  local scan = db.market.auctionator["Stonemere-Alliance"].listings
+  check(scan ~= nil, "full scan stored for this auction house")
+  eq(scan.scannedAt, g.now, "scan time")
+  eq(scan.auctions, 10, "auctions counted")
+  local linen = scan.items["2589"]
+  eq(linen.ladder, "180:40:2,200:10:1", "ladder: unit price, quantity, auctions; cheapest first")
+  eq(linen.quantity, 50, "buyable quantity excludes own and bid-only auctions")
+  eq(linen.own, 40, "own and alts' auctions counted apart")
+  eq(linen.sellers, 2, "distinct other sellers")
+  eq(scan.items["14047"].ladder, "1795:20:1,1900:5:1", "unit price from stack buyout")
+  eq(scan.items["12363"].sellers, nil, "unknown owners not counted")
+  eq(linen.history, "4001:180:50,4000:190:80,3999:210:65", "history read after the scan, newest first")
+  eq(scan.items["14047"].history, "4000:1795:25,3999:1700", "history without available")
+  eq(db.items["13468"].vendorPrice, 1000, "scanned item: full details when cached")
+  eq(db.items["12363"].name, "Arcane Crystal", "scanned item: name from the scan when not cached")
+  eq(db.market.auctionator["Stonemere-Alliance"].scanDay0, SCAN_DAY_0, "Auctionator's day 0 recorded")
+
   -- Combat: bag changes wait until combat ends
   g.inCombat = true
   g.bags[0][1] = nil
@@ -164,6 +209,9 @@ scenario("main session + alt session (modern API)", function()
   eq(m.prices["4338"].minBuyout, 1100, "mail items priced too")
   check(m.prices["6948"] == nil, "no price, no entry")
   eq(m.addonVersion, "10.0.0", "Auctionator version recorded")
+  eq(m.prices["2589"].history, "4001:180:50,4000:190:80,3999:210:65", "held items get history too")
+  check(m.listings ~= nil and m.listings.items["13468"] ~= nil, "full scan kept when prices refresh")
+  check(db.items["13468"] ~= nil, "scanned items not pruned")
   check(db.market.auctioneer == nil, "no Auctioneer data")
   eq(db.client.interfaceVersion, 16001, "interface version")
   eq(db.exportedAt, g.now, "exportedAt set at logout")
@@ -176,6 +224,8 @@ scenario("main session + alt session (modern API)", function()
     player = { name = "Mulebank", realm = "Stonemere", faction = "Alliance", class = "WARRIOR", level = 5, money = 5000 },
     items = ITEMS,
     prices = PRICES,
+    history = HISTORY,
+    scanDay0 = SCAN_DAY_0,
     bags = { [0] = { size = 16, [1] = { itemID = 4338, count = 18, link = L.mage } },
       [6] = { size = 98, [1] = { itemID = 2589, count = 20, link = L.linen } } },
   })
@@ -188,6 +238,42 @@ scenario("main session + alt session (modern API)", function()
   check(finalDB.characters["Thandrel-Stonemere"] ~= nil, "main character kept")
   eq(count(finalDB.characters["Mulebank-Stonemere"].locations.bank.items, "2589"), 20, "alt bank")
   eq(finalDB.market.auctionator["Stonemere-Alliance"].prices["2589"].minBuyout, 180, "prices cover all characters on the AH")
+end)
+
+-- Neutral auction house: its scan is kept apart from the faction house's.
+scenario("neutral auction house", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS, prices = PRICES, zone = { "Stranglethorn Vale", "Booty Bay" },
+  })
+  g.login()
+  g.fire("AUCTION_HOUSE_SHOW")
+  g.fullScan({ SCAN[1] })
+  g.runTimers()
+  local db = g.logout()
+  noErrors(g)
+  check(db.market.auctionator["Stonemere-Neutral"].listings.items["2589"] ~= nil, "neutral scan under <realm>-Neutral")
+  check(db.market.auctionator["Stonemere-Alliance"].listings == nil, "faction house untouched")
+end)
+
+-- Only the cheapest price levels are kept; the total number is recorded.
+scenario("long ladders are capped", function()
+  local g = W.newGame({
+    player = { name = "Thandrel", realm = "Stonemere", faction = "Alliance", class = "MAGE", level = 60, money = 1 },
+    items = ITEMS, prices = PRICES,
+  })
+  g.login()
+  local auctions = {}
+  for i = 1, 35 do auctions[i] = { itemID = 2589, count = 1, buyout = 100 + i, owner = "X" } end
+  g.fullScan(auctions)
+  g.runTimers()
+  local item = g.env.AuctioniserDB.market.auctionator["Stonemere-Alliance"].listings.items["2589"]
+  local n = select(2, item.ladder:gsub(",", ",")) + 1
+  eq(n, 30, "levels kept")
+  eq(item.levels, 35, "levels in total")
+  eq(item.quantity, 35, "quantity covers every level")
+  check(item.ladder:match("^101:1:1,") ~= nil, "cheapest first")
+  noErrors(g)
 end)
 
 -- Scenario 2: items nobody holds any more are pruned from the export.

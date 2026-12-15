@@ -1,6 +1,6 @@
 # Export format specification
 
-> Status: **schemaVersion 1, written by addon v0.1.0** (not yet confirmed against the real game). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
+> Status: **schemaVersion 1, written by addon v0.3.0** (not yet confirmed against the real game). 0.3.0 added full-scan listings and price history as optional fields (no version bump: [rule 2](#design-rules)). Field names and structure may still change until the first addon release. After that, changes need a version bump and a migration.
 
 This is the contract between the addon (writer) and the website (reader). Sample files that conform to it live in `fixtures/` and are used by the site's tests.
 
@@ -72,7 +72,9 @@ AuctioniserDB = {
     },
   },
 
-  -- Static item information, once per itemKey (shared across characters).
+  -- Static item information, once per itemKey (shared across characters). Covers items any
+  -- character holds and items in a stored full scan. A scanned item the client hadn't loaded
+  -- may only have name and quality.
   items = {
     ["2589"] = {
       name = "Linen Cloth", quality = 1, itemLevel = 5, requiredLevel = 0,
@@ -83,7 +85,8 @@ AuctioniserDB = {
   },
 
   -- Prices, by source, then by AH. The AH key is "<realm>-<faction>", the same as the
-  -- site's serverKeyFor(character). Only "auctionator" exists (ADR-0007).
+  -- site's serverKeyFor(character), or "<realm>-Neutral" for the goblin towns' auction
+  -- house. Only "auctionator" exists (ADR-0007, ADR-0009).
   -- An export only refreshes the AH the current character is on; data for other AHs
   -- from earlier sessions is kept.
   market = {
@@ -91,10 +94,31 @@ AuctioniserDB = {
       ["Realm-Alliance"] = {
         addonVersion = "10.0.0",         -- Auctionator's version
         collectedAt  = 1765799000,       -- when the addon read these prices
+        scanDay0     = 1420070400,       -- Auctionator's day 0 (Constants.SCAN_DAY_0), for history dates
+
+        -- The latest Auctionator Full Scan, if one was recorded (ADR-0009). Kept until the next
+        -- scan replaces it.
+        listings = {
+          scannedAt = 1765798700,
+          auctions  = 10412,             -- auctions in the scan
+          items = {
+            ["2589"] = {
+              ladder   = "180:40:2,200:10:1",  -- "unitPrice:quantity:auctions", cheapest first, ≤ 30 levels
+              levels   = 35,             -- only when there were more levels than the ladder keeps
+              quantity = 50,             -- buyable units over all levels
+              auctions = 3,
+              sellers  = 2,              -- distinct other sellers (no names are stored)
+              own      = 40,             -- units listed by this account's characters (not in the ladder)
+              history  = "4001:180:50,4000:190:80",  -- see prices[*].history
+            },
+          },
+        },
+
         prices = {
           ["2589"] = {
             minBuyout = 180,             -- copper per unit: lowest buyout when Auctionator last saw it
             ageDays   = 0,               -- how old that price was when read (0 = seen that day)
+            history   = "4001:180:50,4000:190:80,3999:210",  -- "day:lowest[:available]", newest first, ≤ 21 days
           },
           ["15215:1027"] = {
             minBuyout = 139900,
@@ -118,6 +142,10 @@ AuctioniserDB = {
 | `market.auctionator[serverKey].prices` | Prices for every itemKey held by any character in the file who uses the same AH as the current character. Items Auctionator has never seen have no entry. Later it may add a configurable watch-list. |
 | `prices[*].ageDays` | Age **when the addon read it**. The site adds the days since `collectedAt` to get today's age. |
 | `prices[*].exact` | Only written when `false`. Absent means exact. |
+| `history` (on prices and listings) | Auctionator's daily lowest price, and how many were listed that day when known. `day` is Auctionator's day number: the date is `scanDay0 + day × 86400`. Without `scanDay0`, the site takes the newest day in the file to be the day of `collectedAt`. Read through Auctionator internals ([ADR-0009](decisions/0009-auctionator-scan-and-history.md)), so it may be absent. |
+| `listings` | Written when an Auctionator Full Scan completes. Ladders exclude bid-only auctions and the account's own auctions (matched by character name on this realm). Unit price = auction buyout ÷ count, rounded. Encoded as strings to keep the file small (thousands of items). |
+| `listings.items[*].levels` | Only present when the ladder was capped. `quantity` and `auctions` still cover every level. |
+| Neutral AH | Detected from the zone name (Booty Bay, Gadgetzan, Everlook; English client names only) when the AH opens. Elsewhere, or in other languages, the faction AH is assumed. |
 | `items` | Only items some character still holds. The addon prunes the rest on each refresh. |
 | `characters` | Every character on the account that has run the addon. The site also merges characters across several uploaded files (several WoW accounts): see [ADR-0006](decisions/0006-local-data-library.md). |
 
@@ -133,5 +161,5 @@ AuctioniserDB = {
 
 - A copy/paste export string (shown in an in-game dialog) as an alternative to finding the SavedVariables file.
 - Sales history (e.g. from the mailbox's "Auction successful" mails).
-- Auctionator price history (it keeps several days of prices), if its API exposes it.
+- Real demand: compare consecutive full scans. An auction gone well before it would expire most likely sold. Today, strategies only estimate demand from how much the number listed changes each day.
 - Profession and recipe data, for crafting and disenchanting strategies.

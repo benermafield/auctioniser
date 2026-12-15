@@ -16,3 +16,4 @@ Short records of significant decisions: what was decided, why, and what follows 
 | [0006](0006-local-data-library.md) | Local data library of uploaded files, merged across characters | Accepted |
 | [0007](0007-auctionator-price-source.md) | Auctionator is the price source (replacing Auctioneer) | Accepted |
 | [0008](0008-mantine-ui-library.md) | Mantine as the UI component library | Accepted |
+| [0009](0009-auctionator-scan-and-history.md) | Read Auctionator's Full Scan and price history (beyond API v1) | Proposed |

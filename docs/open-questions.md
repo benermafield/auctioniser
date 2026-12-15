@@ -9,10 +9,13 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 ### Game and addon platform
 | # | Pri | Question | Notes |
 |---|---|---|---|
-| Q1 | H | Which **Auction House API** does Forever use for own auctions: modern `C_AuctionHouse` or the classic owner list? Are the bank-tab bag IDs right? | Interface (16001), containers and items are now known ([addon.md](addon.md#platform-facts-wow-forever)). The addon supports both AH APIs. Needs the [in-game checklist](addon.md#in-game-test-checklist). |
-| Q2 | M | Does Auctionator's API answer during `PLAYER_LOGOUT`? Does it expose price **history** (several days) as well as the latest price? | The latest price, its age and "exact" are collected ([ADR-0007](decisions/0007-auctionator-price-source.md)). History would help strategies judge a single cheap listing. |
+| Q1 | H | Which **Auction House API** does Forever use for own auctions: modern `C_AuctionHouse` or the classic owner list? Are the bank-tab bag IDs right? | Other Forever addons use modern `C_AuctionHouse` (commodities, `ReplicateItems`), so probably modern. The addon supports both. Needs the [in-game checklist](addon.md#in-game-test-checklist). |
+| Q2 | M | Does Auctionator's API answer during `PLAYER_LOGOUT`? | Price history is now read from Auctionator's database, and listings from its Full Scan event ([ADR-0009](decisions/0009-auctionator-scan-and-history.md)). Both still need confirming in game. |
 | Q3 | M | Does Auctionator price random-suffix items separately when given a full link? | itemKey keeps suffixes apart, the addon queries with links, and fallbacks are flagged `exact = false`. Confirm in game. |
-| Q4 | M | What are the AH rules in Forever: deposit formula, AH cut %, durations, faction vs neutral AH? | Needed for `core/pricing`. Keep them as named constants. |
+| Q4 | H | What are the AH rules in Forever: deposit formula, AH cut %, durations, faction vs neutral AH? | `core/pricing` assumes: cut 5% (faction) / 15% (neutral); durations 2h / 8h / 24h; deposit 5% / 20% / 60% of the vendor price. From guides and other addons, **not verified**. Flipping profits depend on them. |
+
+| Q15 | M | Does Forever mark random suffixes ("of the Bear") with the classic suffix field (link field 7) or with **bonus IDs**? | One Forever addon (CaerdonWardrobe) says bonus IDs. If so, our itemKey merges all variants of an item: prices and flips for random-suffix gear would be wrong. Check a link in game. |
+| Q16 | L | Neutral AH detection uses English zone names. Which zone names does a non-English client report? | Elsewhere the faction AH is assumed. |
 
 ### Product
 | # | Pri | Question | Notes |
@@ -20,6 +23,8 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | Q5 | M | Which locations matter for v1: bags only, or bags + bank + mail? | Current plan: all three, each with a freshness timestamp. |
 | Q6 | M | Which actions should recommendations cover in v1: auction only, or also vendor / keep? | Current plan: auction / vendor / keep. |
 | Q7 | L | Should the blacklist be per account or per character by default? | Current plan: account-wide default, per-character supported in data. |
+| Q17 | M | Is it OK to read Auctionator's internals (Full Scan event, price history)? | [ADR-0009](decisions/0009-auctionator-scan-and-history.md) is *Proposed*: built on, awaiting the owner. |
+| Q18 | M | Are flipping's defaults sensible (reserve 20%, 25% per item, 50% headroom, 1g / 15% minimum, 5 days to sell)? | Owner to review against real scans. See the [strategy README](../web/src/core/recommend/strategies/flipping/README.md). |
 | Q9 | L | Is it OK to load item icons/tooltips from a third party (e.g. Wowhead)? | It's still client-side, but it sends requests to that third party. Default: no. |
 
 ### Engineering
@@ -31,7 +36,7 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 ### Strategy
 | # | Pri | Question | Notes |
 |---|---|---|---|
-| Q14 | L | What should the "real" recommendation strategies be? | Deliberately deferred. The engine supports any number ([recommendation-engine.md](recommendation-engine.md)). |
+| Q14 | L | Which selling strategies (for what the player holds) come next? | Flipping came first. Candidates: market-value-based auction/vendor, undercut lowest ([recommendation-engine.md](recommendation-engine.md#strategies)). |
 
 ## Resolved
 
@@ -46,4 +51,5 @@ Priority: **H** = blocks the next phase. **M** = needed soon. **L** = can wait.
 | R7 (Q11) | UI framework? | React + TS + Vite, plain CSS, chosen for AI-assisted development; function over form | [ADR-0005](decisions/0005-web-stack.md) |
 | R9 | Forever's addon platform | Interface 16001, `_forever_` folder, Lua 5.1, `C_Container`/`C_Item`, bank tabs; realm can be empty | [addon.md](addon.md#platform-facts-wow-forever) |
 | R10 | Which price addon? | **Auctionator** (not Auctioneer) | [ADR-0007](decisions/0007-auctionator-price-source.md) |
+| R11 | First real strategy? | **Flipping**: buy below market value, relist; with budget, reserve and headroom. Plus vendor flip | [recommendation-engine.md](recommendation-engine.md#strategies) |
 | R8 | Store data locally? | Yes: keep every uploaded file, with a Local data page to view, download, export and clear | [ADR-0006](decisions/0006-local-data-library.md) |

@@ -34,6 +34,12 @@ export interface ImportLibrary {
 export interface UserPrefs {
   prefsVersion: 1;
   activeCharacter: CharacterKey | 'all' | null;
+  /** The recommendation strategy last chosen. */
+  strategyId?: string;
+  /** Per strategy id: the settings the user changed (validated against the strategy when used). */
+  strategyParams?: Record<string, Record<string, number | boolean | string>>;
+  /** The auction house last chosen on the Recommendations page ("<realm>-<faction>" or "<realm>-Neutral"). */
+  auctionHouse?: string;
 }
 
 export const DEFAULT_PREFS: UserPrefs = { prefsVersion: 1, activeCharacter: null };

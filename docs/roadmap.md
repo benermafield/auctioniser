@@ -40,14 +40,20 @@ Goal: a real exported file from the game loads on the site.
 - [x] Simulated-client tests (`addon/tests/`) with a generated fixture checked by both addon and site tests
 - [ ] Run the [in-game test checklist](addon.md#in-game-test-checklist) on a real Forever client
 - [ ] Anonymised real export added to `fixtures/`
-- [ ] Auctionator price history, if its API exposes it
+- [x] Auctionator price history (from its database, not API v1: [ADR-0009](decisions/0009-auctionator-scan-and-history.md))
+- [x] Auctionator Full Scan listings: a price ladder per item (addon 0.3.0)
 
-## Phase 3: Recommendations
+## Phase 3: Recommendations (in progress)
 
-- [ ] `core/pricing`: deposit, AH cut, money formatting (constants checked against Forever)
-- [ ] `core/recommend`: interfaces, registry, param-spec → form generator
-- [ ] Starter strategies: `baseline-market-value`, `undercut-lowest`
-- [ ] UI: strategy picker, settings form, recommendations table with reasons and totals
+- [x] `core/pricing`: AH cut and deposits (constants still to be checked against Forever, Q4)
+- [x] `core/market/stats`: market value, volatility, listing volume from price history
+- [x] `core/recommend`: interfaces, registry, param spec → generated settings form, saved settings
+- [x] Strategy: **`flipping`** (buy below market value, relist; snipes and resets, budget with reserve and headroom)
+- [x] Strategy: `vendor-flip` (buy below vendor price)
+- [x] UI: Recommendations page: strategy picker, settings, budget summary, results with reasons and details
+- [ ] Owner reviews flipping's defaults and results against real scans
+- [ ] Selling strategies for what you hold: `baseline-market-value`, `undercut-lowest`
+- [ ] Demand from consecutive scans (auctions that vanish early probably sold)
 
 ## Phase 4: Blacklist and persistence
 
@@ -60,7 +66,7 @@ Goal: a real exported file from the game loads on the site.
 
 - Cross-character advice: transfers to the posting character, account-wide posting plans
 - Strategy compare mode. Strategy composition (selector + pricer)
-- Real, considered strategies (needs a strategy-thinking session)
+- More considered strategies (crafting, disenchanting, cross-AH flips between faction and neutral)
 - Per-item rules: min price, always keep N, preferred stack size
 - Crafting / disenchanting / reselling recommendations
 - Sales history and actual-vs-expected tracking

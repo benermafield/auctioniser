@@ -8,7 +8,7 @@
             IN GAME (WoW: Forever client)                     IN BROWSER (GitHub Pages, static)
  ┌───────────────────────────────────────────┐        ┌───────────────────────────────────────────────┐
  │  Auctionator addon (third party)          │        │  Auctioniser web app                          │
- │    lowest buyout per item from AH scans   │        │                                               │
+ │    prices, daily history, full scans      │        │                                               │
  │           │ (Lua API calls)               │        │  Import ─► Migrate ─► Normalise ─► Filter ─►  │
  │           ▼                               │  file  │  Recommend ─► Present                         │
  │  Auctioniser addon (ours)                 │ upload │  (each stored file) ─► Merge ─► …            │
@@ -64,10 +64,12 @@ web/src/core/
 ├── views/         Pure derivations for UI tables (e.g. item rows with per-location and
 │                  per-character counts). Testable without React.
 ├── format/        Money (copper → g/s/c), dates, ages, byte sizes.
-├── pricing/       Shared AH maths: deposit, AH cut, undercut helpers, money formatting.
+├── pricing/       Shared AH rules and maths: AH cut (faction / neutral), durations, deposits.
+├── market/        Market statistics: market value, volatility, listing volume from price history.
 ├── filters/       Composable filters that decide which items are candidates (blacklist,
 │                  soulbound, min value, …).
-├── recommend/     Engine, strategy registry, and strategies/ (one folder per strategy).
+├── recommend/     Types, strategy input (market view per AH, holdings), params, registry, and
+│                  strategies/ (one folder per strategy, each with a README and tests).
 └── persistence/   Typed storage: the import library (original files + metadata, IndexedDB) and
                    user prefs (blacklist, strategy, params). Behind interfaces so tests can use
                    in-memory versions.

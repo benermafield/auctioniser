@@ -12,5 +12,11 @@ describe('rebaseSampleTimes', () => {
     expect(r.snapshot.exportedAt).toBe(now);
     expect(t.updatedAt).toBe(now);
     expect(t.locations.bank!.updatedAt).toBe(now - 100000); // was 100000s older than exportedAt
+    const market = r.snapshot.markets[0]!;
+    expect(market.listings!.scannedAt).toBe(now - 1300);
+    // History dates move with the rest: the newest day is still the export's day.
+    const newest = market.listings!.items['2589']!.history![0]!.day;
+    expect(now - newest).toBeGreaterThanOrEqual(0);
+    expect(now - newest).toBeLessThan(86400);
   });
 });

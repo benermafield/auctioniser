@@ -11,6 +11,7 @@
  *  - Everything chosen records the import it came from (provenance).
  */
 import type {
+  AuctionScan,
   Character,
   CharacterKey,
   ItemInfo,
@@ -64,6 +65,8 @@ export function mergeSnapshots(inputs: readonly MergeInput[]): Dataset {
   const characters = new Map<CharacterKey, DatasetCharacter>();
   const items: Record<ItemKey, Sourced<ItemInfo> & { _at: number }> = {};
   const markets: Record<string, Sourced<MarketData> & { _at: number }> = {};
+  // Full scans are chosen apart from prices: newest scannedAt per auction house.
+  const scans: Record<string, { listings: AuctionScan; importId: string }> = {};
 
   for (const { importId, snapshot } of ordered) {
     for (const c of snapshot.characters) {
@@ -101,6 +104,10 @@ export function mergeSnapshots(inputs: readonly MergeInput[]): Dataset {
       if (!current || at >= current._at) {
         markets[id] = { ...m, importId, _at: at };
       }
+      const scan = scans[id];
+      if (m.listings && (!scan || m.listings.scannedAt >= scan.listings.scannedAt)) {
+        scans[id] = { listings: m.listings, importId };
+      }
     }
   }
 
@@ -117,8 +124,12 @@ export function mergeSnapshots(inputs: readonly MergeInput[]): Dataset {
 
   const outMarkets: Record<string, Sourced<MarketData>> = {};
   for (const [id, { _at: _unused, ...m }] of Object.entries(markets)) {
+    const scan = scans[id];
+    if (scan) m.listings = scan.listings;
+    else delete m.listings;
     outMarkets[id] = m;
     credit(m.importId);
+    if (scan && scan.importId !== m.importId) credit(scan.importId);
   }
 
   const outItems: Record<ItemKey, Sourced<ItemInfo>> = {};

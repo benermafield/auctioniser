@@ -1,6 +1,6 @@
 
 AuctioniserDB = {
-	["addonVersion"] = "0.2.0",
+	["addonVersion"] = "0.3.0",
 	["characters"] = {
 		["Mulebank-Stonemere"] = {
 			["class"] = "WARRIOR",
@@ -119,6 +119,23 @@ AuctioniserDB = {
 	},
 	["exportedAt"] = 1765803780,
 	["items"] = {
+		["12363"] = {
+			["name"] = "Arcane Crystal",
+			["quality"] = 2,
+		},
+		["13468"] = {
+			["bindType"] = 0,
+			["classID"] = 7,
+			["icon"] = 134215,
+			["itemLevel"] = 60,
+			["link"] = "|cff1eff00|Hitem:13468:::::::::::::|h[Black Lotus]|h|r",
+			["maxStack"] = 20,
+			["name"] = "Black Lotus",
+			["quality"] = 2,
+			["requiredLevel"] = 0,
+			["subclassID"] = 9,
+			["vendorPrice"] = 1000,
+		},
 		["14047"] = {
 			["bindType"] = 0,
 			["classID"] = 7,
@@ -202,9 +219,43 @@ AuctioniserDB = {
 			["Stonemere-Alliance"] = {
 				["addonVersion"] = "10.0.0",
 				["collectedAt"] = 1765803780,
+				["listings"] = {
+					["auctions"] = 10,
+					["items"] = {
+						["12363"] = {
+							["auctions"] = 1,
+							["ladder"] = "150000:1:1",
+							["quantity"] = 1,
+						},
+						["13468"] = {
+							["auctions"] = 1,
+							["history"] = "4001:1000000:1",
+							["ladder"] = "900000:1:1",
+							["quantity"] = 1,
+							["sellers"] = 1,
+						},
+						["14047"] = {
+							["auctions"] = 2,
+							["history"] = "4000:1795:25,3999:1700",
+							["ladder"] = "1795:20:1,1900:5:1",
+							["quantity"] = 25,
+							["sellers"] = 1,
+						},
+						["2589"] = {
+							["auctions"] = 3,
+							["history"] = "4001:180:50,4000:190:80,3999:210:65",
+							["ladder"] = "180:40:2,200:10:1",
+							["own"] = 40,
+							["quantity"] = 50,
+							["sellers"] = 2,
+						},
+					},
+					["scannedAt"] = 1765800120,
+				},
 				["prices"] = {
 					["14047"] = {
 						["ageDays"] = 1,
+						["history"] = "4000:1795:25,3999:1700",
 						["minBuyout"] = 1795,
 					},
 					["15215:1027"] = {
@@ -214,6 +265,7 @@ AuctioniserDB = {
 					},
 					["2589"] = {
 						["ageDays"] = 0,
+						["history"] = "4001:180:50,4000:190:80,3999:210:65",
 						["minBuyout"] = 180,
 					},
 					["4338"] = {
@@ -225,6 +277,7 @@ AuctioniserDB = {
 						["minBuyout"] = 1520,
 					},
 				},
+				["scanDay0"] = 1420070400,
 			},
 		},
 	},

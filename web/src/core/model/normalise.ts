@@ -5,9 +5,13 @@
  */
 import type { LuaValue } from '../import/luaParser';
 import { asRecord, isObj, Reader, type Issue, type Obj } from '../schema/read';
+import { dayClock, decodeHistory, decodeLadder, toDailyPrices, type RawDay } from './marketCodec';
 import type {
+  AuctionScan,
   Character,
+  DailyPrice,
   ItemInfo,
+  ItemListings,
   ItemStack,
   LocationData,
   MarketData,
@@ -100,6 +104,14 @@ export function normaliseV1(db: Obj): NormaliseResult {
         collectedAt: r.num(raw, 'collectedAt', path),
         prices: {},
       };
+      // Histories are decoded first: without Auctionator's day origin, dates are placed
+      // relative to the newest day in this market.
+      const histories: { target: { history?: DailyPrice[] }; days: RawDay[] }[] = [];
+      const readHistory = (o: Obj, at: string, target: { history?: DailyPrice[] }) => {
+        const text = r.str(o, 'history', at);
+        if (text) histories.push({ target, days: decodeHistory(text) });
+      };
+
       const prices = r.record(raw, 'prices', path) ?? {};
       for (const [itemKey, p] of Object.entries(prices)) {
         const pp = `${path}.prices["${itemKey}"]`;
@@ -113,8 +125,49 @@ export function normaliseV1(db: Obj): NormaliseResult {
         };
         const exact = r.bool(p, 'exact', pp);
         if (exact !== undefined) price.exact = exact;
+        readHistory(p, pp, price);
         m.prices[itemKey] = price;
       }
+
+      const listings = r.record(raw, 'listings', path);
+      if (listings) {
+        const lp = `${path}.listings`;
+        const scan: AuctionScan = {
+          scannedAt: r.num(listings, 'scannedAt', lp, true) ?? 0,
+          auctions: r.num(listings, 'auctions', lp),
+          items: {},
+        };
+        for (const [itemKey, e] of Object.entries(r.record(listings, 'items', lp) ?? {})) {
+          const ip = `${lp}.items["${itemKey}"]`;
+          if (!isObj(e)) {
+            r.issue(ip, 'expected a table');
+            continue;
+          }
+          const levels = decodeLadder(r.str(e, 'ladder', ip) ?? '');
+          const item: ItemListings = {
+            levels,
+            quantity: r.num(e, 'quantity', ip) ?? levels.reduce((n, l) => n + l.quantity, 0),
+            auctions: r.num(e, 'auctions', ip) ?? levels.reduce((n, l) => n + l.auctions, 0),
+          };
+          const levelCount = r.num(e, 'levels', ip);
+          if (levelCount !== undefined) item.levelCount = levelCount;
+          const sellers = r.num(e, 'sellers', ip);
+          if (sellers !== undefined) item.sellers = sellers;
+          const own = r.num(e, 'own', ip);
+          if (own !== undefined) item.own = own;
+          readHistory(e, ip, item);
+          scan.items[itemKey] = item;
+        }
+        m.listings = scan;
+      }
+
+      const newestDay = Math.max(0, ...histories.flatMap((h) => h.days.map((d) => d.day)));
+      const clock = dayClock(
+        r.num(raw, 'scanDay0', path),
+        newestDay,
+        m.collectedAt ?? m.listings?.scannedAt ?? snapshot.exportedAt,
+      );
+      for (const h of histories) if (h.days.length) h.target.history = toDailyPrices(h.days, clock);
       snapshot.markets.push(m);
     }
   }

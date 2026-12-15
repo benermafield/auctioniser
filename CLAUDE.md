@@ -13,7 +13,7 @@ It has two parts that live in this one repo:
 
 ## Current status
 
-**Phase 2: addon MVP.** The site imports export files, stores them locally, merges characters, and shows items and stored files. The addon (v0.2.0) collects bags, bank, mail, own auctions and Auctionator prices. It's tested in a simulated client but **not yet in the real game**. No recommendation code yet. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
+**Phase 3: recommendations.** The site imports export files, stores them locally, merges characters, and shows items, stored files and recommendations. The first strategies are **flipping** and vendor flip. The addon (v0.3.0) collects bags, bank, mail, own auctions, Auctionator prices and price history, and every listing from Auctionator's Full Scan. It's tested in a simulated client but **not yet in the real game**. See [docs/roadmap.md](docs/roadmap.md) and [docs/open-questions.md](docs/open-questions.md).
 
 ## Documentation map
 

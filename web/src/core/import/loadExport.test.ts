@@ -25,8 +25,23 @@ describe('loadExport', () => {
     expect(s.markets).toHaveLength(1);
     expect(s.markets[0]?.serverKey).toBe('Stonemere-Alliance');
     expect(s.markets[0]?.source).toBe('auctionator');
-    expect(s.markets[0]?.prices['14047']).toEqual({ minBuyout: 1795, ageDays: 1 });
-    expect(s.markets[0]?.prices['15215:1027']?.exact).toBe(false);
+    const market = s.markets[0]!;
+    expect(market.prices['8846']).toEqual({ minBuyout: 1520, ageDays: 6 });
+    expect(market.prices['15215:1027']?.exact).toBe(false);
+    // History: Auctionator day numbers become dates through scanDay0 (1420070400 + day × 86400).
+    expect(market.prices['14047']?.history?.[0]).toEqual({
+      day: 1420070400 + 4000 * 86400,
+      minBuyout: 1795,
+      available: 420,
+    });
+    // The full scan: price ladders, cheapest first.
+    const scan = market.listings!;
+    expect(scan.scannedAt).toBe(1765798700);
+    expect(Object.keys(scan.items)).toHaveLength(6);
+    expect(scan.items['13468']!.levels[0]).toEqual({ unitPrice: 62000, quantity: 1, auctions: 1 });
+    expect(scan.items['13468']!.history).toHaveLength(8);
+    expect(scan.items['2589']).toMatchObject({ quantity: 800, auctions: 35, sellers: 18 });
+    expect(s.items['12363']?.name).toBe('Arcane Crystal');
   });
 
   it('loads the second-account fixture', () => {
@@ -48,7 +63,13 @@ describe('loadExport', () => {
     const market = s.markets[0]!;
     expect(market.serverKey).toBe('Stonemere-Alliance');
     expect(market.collectedAt).toBeGreaterThan(0);
-    expect(market.prices['2589']).toEqual({ minBuyout: 180, ageDays: 0 });
+    expect(market.prices['2589']).toMatchObject({ minBuyout: 180, ageDays: 0 });
+    expect(market.prices['2589']?.history?.map((d) => d.minBuyout)).toEqual([180, 190, 210]);
+    expect(market.listings?.items['2589']).toMatchObject({ quantity: 50, own: 40, sellers: 2 });
+    expect(market.listings?.items['2589']?.levels).toEqual([
+      { unitPrice: 180, quantity: 40, auctions: 2 },
+      { unitPrice: 200, quantity: 10, auctions: 1 },
+    ]);
     expect(market.prices['15215:1027']?.exact).toBe(false);
   });
 

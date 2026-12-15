@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react';
 
 /** Hash routing: GitHub Pages has no server-side rewrites. */
-export type Route = 'import' | 'items' | 'data';
+export type Route = 'import' | 'items' | 'recommend' | 'data';
 
 export const ROUTES: { route: Route; hash: string; label: string }[] = [
   { route: 'import', hash: '#/', label: 'Import' },
   { route: 'items', hash: '#/items', label: 'Items' },
+  { route: 'recommend', hash: '#/recommend', label: 'Recommendations' },
   { route: 'data', hash: '#/data', label: 'Local data' },
 ];
 

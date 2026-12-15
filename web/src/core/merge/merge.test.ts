@@ -78,6 +78,31 @@ describe('mergeSnapshots', () => {
     ]);
   });
 
+  it('keeps the newest full scan even when another file has newer prices', () => {
+    const market = basic.markets[0]!;
+    // A later file with fresher prices but no scan, and one with an older scan.
+    const pricesOnly: Snapshot = {
+      ...basic,
+      characters: [],
+      markets: [{ ...market, collectedAt: market.collectedAt! + 3600, listings: undefined }],
+    };
+    const olderScan: Snapshot = {
+      ...basic,
+      characters: [],
+      markets: [{ ...market, collectedAt: 1, listings: { scannedAt: 1, items: {} } }],
+    };
+    const d = mergeSnapshots([
+      { importId: 'A', importedAt: 1, snapshot: basic },
+      { importId: 'B', importedAt: 2, snapshot: pricesOnly },
+      { importId: 'C', importedAt: 3, snapshot: olderScan },
+    ]);
+    const m = d.markets['auctionator:Stonemere-Alliance']!;
+    expect(m.importId).toBe('B');
+    expect(m.listings?.scannedAt).toBe(market.listings!.scannedAt);
+    expect(d.contributions.A).toBeGreaterThan(0);
+    expect(d.contributions.C).toBe(0);
+  });
+
   it('reports which imports still contribute', () => {
     const d = mergeSnapshots([
       { importId: 'A', importedAt: 1, snapshot: basic },

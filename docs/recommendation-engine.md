@@ -1,6 +1,6 @@
 # Recommendation engine
 
-> Status: **design draft**. The interface below is a proposal. No strategy has been chosen yet: that's on purpose ([ADR-0004](decisions/0004-pluggable-recommendation-strategies.md)).
+> Status: **built**: engine, registry, generated settings forms and the Recommendations page. Strategies: [`flipping`](../web/src/core/recommend/strategies/flipping/README.md) and [`vendor-flip`](../web/src/core/recommend/strategies/vendor-flip/README.md). Strategies stay pluggable ([ADR-0004](decisions/0004-pluggable-recommendation-strategies.md)).
 
 ## Idea
 
@@ -13,81 +13,67 @@ We don't yet know the best way to recommend auctions, and there probably isn't o
 ## Where it sits in the pipeline
 
 ```
-Dataset ─► Filters (blacklist, soulbound, …) ─► candidates ─► Strategy.recommend(input, params) ─► Recommendation[]
-                         └─► excluded (with reasons) ──────────────────────────────────────────────► shown in UI
+Dataset ─► buildStrategyInput(character, auction house) ─► Strategy.recommend(input, params) ─► StrategyResult
+            (market view, holdings, item info, now)                                            (recommendations + notes + budget)
 ```
 
-Strategies only ever see **candidates**. Blacklisting and other exclusions happen earlier, in filters, so every strategy respects them automatically.
+- **Selling strategies** (later) work on what the character holds: `holdings`.
+- **Buying strategies** (flipping, vendor flip) work on the market: `market.listings`, the latest full scan.
+- Filters (blacklist, soulbound…) will run before strategies once Phase 4 lands. Until then, strategies skip what they can't use themselves.
 
-## Interfaces (TypeScript, proposed)
+## Interfaces
+
+The source of truth is [`web/src/core/recommend/types.ts`](../web/src/core/recommend/types.ts). In short:
 
 ```ts
-/** A unit of advice for one item. */
-interface Recommendation {
-  itemKey: string;
-  action: 'auction' | 'vendor' | 'keep';      // extensible: 'disenchant', 'craft', …
-  /** Present when action === 'auction'. */
-  posting?: {
-    stackSize: number;
-    stackCount: number;
-    bidPerUnit: number;                         // copper
-    buyoutPerUnit: number;                      // copper
-    duration: AuctionDuration;                  // e.g. 'short' | 'medium' | 'long'
-  };
-  /** Expected money, in copper, after AH cut and deposit (best estimate). */
-  expected?: { gross: number; deposit: number; ahCut: number; net: number };
-  /** 0–1: how much the strategy trusts this advice (data freshness, sample size…). */
-  confidence: number;
-  /** Used for sorting. Higher = more worthwhile. Strategy-defined but comparable within a run. */
-  score: number;
-  /** Human-readable explanation, shown in the UI. Every recommendation must have at least one. */
-  reasons: Reason[];
-}
-
-interface Reason {
-  code: string;           // machine-readable, e.g. 'below-vendor', 'thin-market', 'stale-scan'
-  message: string;        // "AH price (1g 20s) is 4× vendor price"
-  severity?: 'info' | 'warning';
+interface RecommendationStrategy<S extends ParamSpec> {
+  id: string;                 // stable, kebab-case; used in saved settings
+  name: string;               // shown in the picker
+  description: string;        // one paragraph, shown under the picker
+  version: number;            // bump when behaviour changes meaningfully
+  params: S;                  // drives the generated settings form, defaults and validation
+  requires?: DataRequirement[];   // 'market.prices' | 'market.listings' | 'character.money'
+  recommend(input: StrategyInput, params: ParamValues<S>): StrategyResult;
 }
 
 interface StrategyInput {
-  dataset: Readonly<Dataset>;                 // merged model: all characters, read-only
-  /** Items the active character holds that passed filters, aggregated per itemKey with stacks. */
-  candidates: ReadonlyArray<CandidateItem>;
-  /** Per itemKey: what every character holds, by location. Lets strategies use alts' bags/banks. */
-  holdings: ReadonlyMap<ItemKey, ReadonlyArray<Holding>>;
-  /** Market data for the AH the active character uses (never mixed across realms). */
-  market: Readonly<MarketView>;
-  context: { now: number; character: CharacterKey };
+  dataset; character;         // the merged data and the character being advised
+  market: MarketView;         // ONE auction house: serverKey, cutRate, prices (+history), listings (full scan)
+  items;                      // item info by itemKey
+  holdings;                   // itemKey → what every character on this AH holds, by location
+  now;                        // never Date.now() inside a strategy
 }
 
-interface RecommendationStrategy<P extends Record<string, unknown> = Record<string, unknown>> {
-  id: string;                 // stable, kebab-case; used in saved settings and URLs
-  name: string;               // shown in the picker
-  description: string;        // one paragraph, shown in the picker
-  version: number;            // bump when behaviour changes meaningfully
-  params: ParamSpec<P>;       // drives the auto-generated settings form + defaults
-  /** Data the strategy needs; the UI warns if the snapshot lacks it. */
-  requires?: DataRequirement[];   // e.g. 'market.auctionator', 'locations.bank'
-  recommend(input: StrategyInput, params: P): Recommendation[];
+interface StrategyResult {
+  recommendations: Recommendation[];   // best first
+  notes: Reason[];                     // run-level: what was checked, skipped and why, what's missing
+  budget?: { gold?; spendable?; planned };
 }
 
-/** Declarative parameter definitions → form fields, validation and defaults. */
-type ParamSpec<P> = { [K in keyof P]: ParamDef<P[K]> };
-type ParamDef<T> =
-  | { kind: 'number'; label: string; default: number; min?: number; max?: number; step?: number; unit?: 'copper' | 'percent' | 'hours'; help?: string }
-  | { kind: 'boolean'; label: string; default: boolean; help?: string }
-  | { kind: 'select'; label: string; default: string; options: { value: string; label: string }[]; help?: string };
+interface Recommendation {
+  itemKey; action: 'auction' | 'vendor' | 'keep' | 'buy';
+  buy?: { quantity; maxUnitPrice; cost; levels };          // the listings to buy, cheapest first
+  sell?: { to: 'auction' | 'vendor'; unitPrice; duration?; stackSize?; stackCount? };
+  expected?: { revenue; ahCut; deposit; cost; profit };    // copper; profit = revenue − cut − deposit − cost
+  withinBudget?: boolean;     // buying strategies: fits the gold, better-scored ones first
+  reserve?: Copper;           // gold set aside beyond the cost (e.g. to defend a flip)
+  confidence: number;         // 0–1
+  score: number;              // sort key, comparable within one run
+  reasons: Reason[];          // at least one; warnings for anything shaky
+  details?: Detail[];         // extra numbers for the details panel (copper, percent, number, days)
+}
 ```
+
+**Params:** `ParamSpec` is a map of `number` / `boolean` / `select` definitions with label, default, limits, unit (`copper` is entered in gold; `percent` is 0–100) and help text. `ui/components/ParamForm.tsx` turns it into a form; `sanitiseParams` validates saved values (wrong types fall back to defaults, numbers are clamped). Changed settings are saved per strategy in prefs.
 
 ## Rules for strategies
 
-1. **Pure and deterministic.** The same input and params always give the same output. No `Date.now()` (use `context.now`), no randomness, no I/O, no storage.
+1. **Pure and deterministic.** The same input and params always give the same output. No `Date.now()` (use `input.now`), no randomness, no I/O, no storage.
 2. **Self-contained.** One folder: `core/recommend/strategies/<id>/` holding `index.ts`, `README.md` (the idea, the params, known weaknesses) and tests.
-3. **Use shared helpers** from `core/pricing` for deposits, AH cut and undercutting, so the AH maths lives in one place.
+3. **Use shared helpers:** `core/pricing` for the AH cut and deposits (so the AH rules live in one place), and `core/market/stats` for market value, volatility and listing volume from price history.
 4. **Always explain.** At least one `Reason` per recommendation. Flag low confidence (stale scan, little data) as a warning reason rather than hiding it.
 5. **Degrade gracefully.** If an item has no market data, return `keep` with a reason, or skip it. Don't invent a price.
-6. **Tested against fixtures.** Each strategy has tests built from `fixtures/` snapshots.
+6. **Tested.** Unit tests with hand-built inputs (`core/recommend/testing/makeInput.ts`), and every registered strategy runs against the `fixtures/` sample in `core/recommend/fixtures.test.ts`.
 
 ## Multiple characters
 
@@ -103,25 +89,36 @@ Strategies that ignore `holdings` still work: it's extra information, not a requ
 
 ```ts
 // core/recommend/registry.ts
-export const strategies: RecommendationStrategy[] = [baselinePriceVsVendor /*, … */];
+export const strategies = [flipping, vendorFlip];
 ```
 
-To add a strategy: create the folder, then add one line to the registry. The UI lists whatever is registered.
+To add a strategy: create its folder (code, README, tests), then add one line to the registry. The UI lists whatever is registered and generates its settings form.
 
-## Starter strategies (to prove the plumbing, not final answers)
+## Strategies
 
-These are deliberately simple. Their job is to exercise the interface end to end, not to be clever.
-
-| id | Idea | Key params |
+| id | Idea | Needs |
 |---|---|---|
-| `baseline-price-vs-vendor` | If Auctionator's price beats the vendor price by a margin after estimated deposit and AH cut, auction at that price. Otherwise vendor. Prices older than N days get low confidence. | min profit margin %, max price age, duration |
-| `undercut-lowest` | Post just under Auctionator's lowest buyout, unless that's below a floor (e.g. vendor price × factor). Then keep. | undercut amount, floor |
+| [`flipping`](../web/src/core/recommend/strategies/flipping/README.md) | Buy listings below the item's usual price (from Auctionator's daily lows), relist at up to that price. Chooses how many of the cheapest listings to buy out, within the gold, with a reserve and headroom to defend against undercutters. | Full scan, price history, gold |
+| [`vendor-flip`](../web/src/core/recommend/strategies/vendor-flip/README.md) | Buy listings priced under the vendor price and sell them to a vendor. | Full scan, vendor prices |
 
-Real strategies come later, once we've thought about strategy (see [open-questions.md](open-questions.md)).
+Next candidates: selling strategies for what the player holds (`baseline-market-value`: auction or vendor; `undercut-lowest`), which use `holdings` and `market.prices`.
+
+## Market data available to strategies
+
+| Data | From | Notes |
+|---|---|---|
+| `market.prices[itemKey].minBuyout`, `ageDays` | Auctionator API v1, items held | Latest lowest price and its age |
+| `…history` (on prices and listings) | Auctionator's database | Daily lowest price and quantity listed, up to 21 days. Use `historyStats()` |
+| `market.listings` | Auctionator Full Scan | Every buyable listing per item as a price ladder, sellers count, own units |
+| `market.cutRate` | `core/pricing` | 5% faction AH, 15% neutral AH |
+| `items[itemKey].vendorPrice` | Item info | Needed for deposits (`depositPerUnit`) and vendor decisions. May be missing for scanned items the client hadn't loaded |
+
+There's **no sales data**: nobody knows what actually sold. `historyStats().turnover` (the day-to-day change in quantity listed) is an upper bound on sales, and strategies should say when they lean on it.
 
 ## Future directions
 
 - **Compare mode:** run N strategies and show them side by side, with total expected net per strategy.
+- **Demand from consecutive scans:** auctions that vanish well before expiring probably sold. That would give flipping a real sales rate.
 - **Composition:** split into a *selector* (sell or not) and a *pricer* (how), so users can mix and match.
 - **Per-item overrides:** "always post this at X" alongside the blacklist.
 - **Web Worker:** move `recommend()` off the main thread if strategies get heavy. Pure functions make this trivial.

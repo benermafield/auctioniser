@@ -3,7 +3,8 @@
  * timestamps are fixed, so shift them to end at `now`: the demo then shows recent
  * data instead of year-old prices. Relative gaps between timestamps are kept.
  */
-const TIME_FIELD = /(\["(?:updatedAt|exportedAt|collectedAt)"\]\s*=\s*)(\d+)/g;
+// scanDay0 is Auctionator's day origin: shifting it moves price-history dates along too.
+const TIME_FIELD = /(\["(?:updatedAt|exportedAt|collectedAt|scannedAt|scanDay0)"\]\s*=\s*)(\d+)/g;
 
 export function rebaseSampleTimes(text: string, now: number): string {
   let latest = 0;
